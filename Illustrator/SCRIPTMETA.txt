@@ -40,6 +40,10 @@ Script-ID=org.iwashi.textframewidthchanger
 Version=1
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/TextFrameWidth.jsx
 
+Script-ID=org.iwashi.IwashiKit_ToggleBlackPlate
+Version=1.0.0
+Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/ToggleBlackPlate.jsx
+
 SCRIPTMETA-DIST-END
 
 # Changelog
