@@ -41,12 +41,15 @@ Version=1
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/TextFrameWidth.jsx
 
 Script-ID=org.iwashi.IwashiKit_ToggleBlackPlate
-Version=1.0.0
+Version=1.0.1
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/ToggleBlackPlate.jsx
 
 SCRIPTMETA-DIST-END
 
 # Changelog
+
+## org.iwashi.IwashiKit_ToggleBlackPlate
+Ver 1.0.1:実行時のダイアログタイトルとエラーメッセージを日本語と英語で表示するように変更。
 
 ## org.iwashi.CurledLine
 Ver 1.0.0:3つのアンカーを持つ開いたパスを、途中で交差して輪を作る一本の線に変形する機能を追加。輪の幅、線幅、巻く方向と角度、両端の曲がり具合の調整、プレビューとキャンセル時の復元に対応。
