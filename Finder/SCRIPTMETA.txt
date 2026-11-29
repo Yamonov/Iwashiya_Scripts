@@ -5,4 +5,9 @@ Version=1
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Finder/BridgeOpen.script
 Release-Date=2026-03-23
 
+Script-ID=org.iwashi.BridgeFileAssociations
+Version=1.0.0
+Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Finder/BridgeFileAssociations.applescript
+Release-Date=2026-11-29
+
 SCRIPTMETA-DIST-END
