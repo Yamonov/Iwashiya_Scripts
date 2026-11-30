@@ -44,6 +44,10 @@ Script-ID=org.iwashi.IwashiKit_ToggleBlackPlate
 Version=1.0.0
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/ToggleBlackPlate.jsx
 
+Script-ID=org.iwashi.IwashiKit_ToggleHiddenPlate
+Version=1.0.0
+Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/toggleHiddenPlate.jsx
+
 SCRIPTMETA-DIST-END
 
 # Changelog
