@@ -4,53 +4,69 @@
 SCRIPTMETA-BEGIN
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
 Meta-Default-language=ja
-Version=3.1
+Version=3.1.1
 Meta-URL=https://github.com/Yamonov/Iwashiya_Scripts/tree/main/Illustrator
 Name=色を変えずにCMYK値を調整
 Name[en]=Optimize CMYK Color Separations
 Tags=カラー,color,CMYK,製版,prepress,IwashiKit
 Author=Murakami Yoshiteru
-Release-Date=2026-12-18
+Release-Date=2026-12-19
 Target-App=Illustrator
 Edit-Password-SHA256=oS5aCLoTCKedGLZN:3d8282cb048f8c02d5bf1dca0493471b70fda75c2a3131e4cb0c10b4c1688127
 Description-BEGIN
 [ja]
 ・IwashiKit 1.0.0 以上で対応するGCR機能が利用できる場合は、変換オプションを先に表示し、対象の収集から書き戻しまでをプラグインで行います。旧版のIwashiKitがある場合は、未インストール時と同じく旧JSXで動作します。
+・プラグイン使用時は未適用オブジェクトを自動で選択します。初回の結果画面から「分割して再実行」で、必要な箇所を分割・拡張して同じ設定で再変換できます。対応版ではパターン線などを必要に応じて自動で追加分割し、最後に一度だけ再変換します。
+・IwashiKit 1.0.1 以上では、パスや複合パスの複数の塗り・線を変換できます。グループ、テキスト、メッシュを全体選択すると、アピアランスに追加した塗り・線も変換します。
+・ラジアル、グリッド、ミラーのリピートは、全体を選択すると分割せずに繰り返し元の色を変換します。無視するスウォッチは繰り返し元のオブジェクトごとに判定し、件数はコピー数にかかわらずリピート全体で1件と数えます（IwashiKit 1.0.1 以上）。
+・IwashiKit 1.0.1 以上ではフリーグラデーションのポイントとラインにも対応します。「グラデーション（メッシュ含む）を変換しない」をオンにすると、これらの色と通常のグラデーション、メッシュの頂点色を維持し、同じオブジェクトの単色の塗り・線は変換します。
+・IwashiKit 1.0.1 以上では、Kブーストのいずれかをオンにすると、K98〜100相当で色味の少ない混色をK100にする共通の判定も行います。
+・IwashiKit 1.0.1 以上では「RGBブラックや黒に近い混色をK100にする」を個別に指定できます。初期設定はオフです。明度と彩度で黒に近い混色を判定します。4版すべてがRGBブラックの各版の基準値以上の混色も対象です。対応版では「K100%にする対象カラーを広げる」で、少し明るい混色や色味の強い混色も対象にできます。
+・IwashiKit 1.0.1 以上では、分割対象に含まれる除外項目の種類と件数を、ブレンド、シンボル、パターンの内部も含めて表示します。
 ・選択したCMYKオブジェクトのカラーを、発色を維持しつつ、印刷でのブレが少ないカラー、CMYのうち１〜２版（＋K）の値に整理します。
 ・彩度調整オプションで、仕上がりの彩度を上げられます。
 ・対応するIwashiKitでは「グレートーンをK版のみにする」「暗い低彩度カラーをK版のみにする」を個別に指定できます。グラデーションメッシュの直接変換、グラデーションとメッシュの除外、両端の0%・100%へのフィット、5%・10%刻みの四捨五入にも対応します。白になる色は刻み処理から除外できます。
 ・対応するIwashiKitがない場合は旧JSXで変換します。変換精度が下がる場合があります。旧方式のK量の調整オプションで、Kを減らす方向または増やす方向へ段階的に寄せられます。増やすとより多くのグレートーンがKのみに、減らすとCMYからKを抜いてK濁りを抑えます。
 ・グローバルスウォッチ、グラデーションにも対応しています。
-・選択したグループ内を多重クリッピングまで調べ、複合パスを一度ずつ処理します。
+・選択したグループ内を多重クリッピングまで調べ、複合パスを一度ずつ処理します。ロックまたは非表示のオブジェクトとその中身は処理しません。
 ・変換済みのグローバルカラーとグラデーションを作成し、選択範囲に適用します。変換済みCMYKグローバルスウォッチの名前にはCMYK値と元の独自名を使用します。
-・「指定スウォッチを無視」で、チェックしたグローバルカラー・特色・グラデーションの定義を使うオブジェクト全体を処理対象から外せます。濃度違いとグラデーションの停止点も判定します。
+・対応するIwashiKitでは、未指定の特色・レジストレーションを濃度に応じてCMYK化してから変換します。トンボを残すには「指定スウォッチを無視」でレジストレーションをチェックしてください。指定した特色・レジストレーションの塗り・線とそれを含むグラデーションを保持します。グローバルカラー・グラデーションの指定ではオブジェクト全体を除外します。
 ・無視するスウォッチは行をクリックして指定・解除します。Spaceキーでも、最後に操作した行の指定を切り替えられます。
 ・「K100の自動墨ノセを回避」をオンにすると、選択範囲内で不透明度100%の単色のうち、最終結果がK100のものとグレー濃度100%のものを、K100/Y1の共通グローバルスウォッチ（Y設定値1.01%）に置き換え、対象のオーバープリント属性も解除します。
 
 ■注意！
-・アピアランスで塗ったテキストはアピアランス分割してください。
+・文字ごとに指定したグラデーションなど、直接変換できない色があります。旧JSXでテキストのアピアランスを変換する場合は、先にアピアランスを分割してください。
 ・内部を取得できないグループや複合パスは、未適用オブジェクトとして報告します。
 ※ 分版プレビューでKをオフにしてから実行すると、効果と処理が抜けた箇所が分かりやすくなります。
-・ブレンドは非対応です。旧JSXではグラデーションメッシュも非対応です。
+・ブレンド、シンボル、パターンは直接変換できません。未適用分は「分割して再実行」で再変換を試せます。旧JSXではグラデーションメッシュも非対応です。
+・対応版では分割対象全体の変換を保留し、「選択して終了」を選ぶと元の色を維持します。分割すると文字はアウトラインになり、スウォッチとの関連やグラデーションが失われると除外した色も変換される場合があります。旧版では処理済みの塗りや線も再変換される場合があります。
 
 [en]
 - With IwashiKit 1.0.0 or later and compatible GCR support, conversion options open first and the plug-in handles the selection and conversion. Older versions use the same standalone JSX as when no plug-in is installed.
+- The plug-in automatically selects skipped objects. In the first results dialog, choose "Expand and Run Again" to expand eligible objects. Compatible versions automatically expand nested artwork such as pattern strokes as needed, then convert once with the same settings.
+- IwashiKit 1.0.1 or later converts multiple fills and strokes on paths and compound paths. Select an entire group, text frame or mesh to include fills and strokes added in the Appearance panel.
+- With IwashiKit 1.0.1 or later, select an entire radial, grid or mirror repeat to convert its source colors without expanding it. Ignored swatches are checked for each source object. Each repeat counts as one object regardless of the number of copies.
+- IwashiKit 1.0.1 or later also converts freeform gradient points and lines. “Skip gradients (including meshes)” preserves these colors, regular gradients and mesh point colors while still converting solid fills and strokes on the same object.
+- In IwashiKit 1.0.1 or later, all three K boost options share a check that converts near-neutral mixes close to 98–100% K to 100% K.
+- IwashiKit 1.0.1 or later can convert RGB black and near-black mixes to 100% K based on lightness and chroma. Mixes also qualify when all four CMYK channels meet or exceed their respective RGB black reference values. This option is off by default. On supported versions, select “Expand the range of colors set to 100% K” to include slightly lighter or more colorful near-blacks.
+- With IwashiKit 1.0.1 or later, the dialog lists exclusion types and counts for objects selected for expansion, including colors inside blends, symbols, and patterns.
 - Simplifies the colors of selected CMYK objects to one or two CMY plates plus K, preserving their appearance while reducing variation in print.
 - The saturation option can increase the saturation of the result.
 - With compatible IwashiKit, convert gray tones and dark colors to K only independently, convert gradient meshes, skip gradients and meshes, snap CMYK values to 0% and 100%, or round in 5% or 10% steps. You can skip rounding for colors that would turn white.
 - Without compatible IwashiKit the original JSX runs with potentially lower accuracy. Its K amount option adjusts black ink in steps, either decreasing or increasing it. Increasing K converts more gray tones to K only; decreasing it reduces black in CMY mixtures to avoid muddy colors.
 - Supports global swatches and gradients.
-- Traverses nested clipping groups and processes each compound path once.
+- Traverses nested clipping groups and processes each compound path once. Skips locked or hidden objects and their contents.
 - Creates converted global colors and gradients and applies them within the selection. Converted CMYK global swatch names include the CMYK values and the original custom name.
-- "Ignore specified swatches" excludes entire objects that use checked global color, spot color, or gradient definitions, including tints and gradient stops.
+- With a compatible IwashiKit, unchecked spot and registration colors convert to CMYK at their applied tint before GCR. Check Registration under "Ignore specified swatches" to preserve printer’s marks. Checked spot and registration colors protect matching paints and the gradients containing them. Checked global and gradient swatches exclude entire objects.
 - Click a swatch row to toggle its ignore setting. Press and release Space to toggle the last active row.
 - When "Avoid Automatic K100 Overprint" is enabled, fully opaque solid colors in the selection that end up as K100, including 100% grayscale black, are replaced with a shared K100/Y1 global swatch (Y is set to 1.01%). Overprint is also disabled for the affected objects.
 
 Important:
-- Use Expand Appearance on text with fills applied through the Appearance panel.
+- Some colors, including gradients applied to individual characters, cannot be converted directly. When using the original JSX, expand text appearances before conversion.
 - Groups and compound paths whose contents cannot be accessed are reported as unapplied objects.
 - Turn off K in Separations Preview before running the script to make the effect and any missed areas easier to see.
-- Blends are unsupported. The original JSX also excludes gradient meshes.
+- Blends, symbols and patterns cannot be converted directly. In the plug-in results dialog, choose “Expand and Run Again” to retry skipped objects. The original JSX also excludes gradient meshes.
+- Compatible versions defer conversion of objects awaiting expansion. Select and Exit keeps their original colors. Expansion outlines text and may remove swatch or gradient information, making excluded colors eligible. Older versions may convert previously processed fills and strokes again.
 Description-END
 SCRIPTMETA-END
 */
@@ -116,6 +132,8 @@ var UI_TEXT = {
     swatchListPartial: { ja: "取得できなかったスウォッチ: {count}件", en: "Unreadable swatches: {count}" },
     swatchGlobal: { ja: "グローバル", en: "Global color" },
     swatchSpot: { ja: "特色", en: "Spot color" },
+    swatchRegistration: { ja: "レジストレーション", en: "Registration" },
+    registrationHelp: { ja: "トンボなどを全版に残すにはチェックしてください。未指定ではCMYKに変換します。", en: "Check to keep marks on all plates. Unchecked registration colors convert to CMYK." },
     swatchGradient: { ja: "グラデーション", en: "Gradient" },
     swatchCheckHelp: { ja: "□：無視指定なし／■：無視指定あり。行をクリックすると切り替わります。Spaceは離したときに、最後に操作した行を1回だけ切り替えます。", en: "□: not ignored / ■: ignored. Click a row to toggle it. Press and release Space to toggle the last active row once." },
     swatchPreviewHelp: { ja: "識別用のRGBプレビュー", en: "RGB preview for identification" },
@@ -368,7 +386,7 @@ var UNSUPPORTED_OBJECT_TYPE_LABELS = {
     RadialRepeat: { ja: "ラジアルリピート", en: "Radial repeat" },
     GridRepeat: { ja: "グリッドリピート", en: "Grid repeat" },
     Symmetry: { ja: "ミラーリピート", en: "Mirror repeat" },
-    ConcentricRepeat: { ja: "同心円リピート", en: "Concentric repeat" },
+    ConcentricRepeat: { ja: "リピート（種類不明）", en: "Repeat (unknown type)" },
     Unknown: { ja: "種別不明のオブジェクト", en: "Unknown object type" }
 };
 var SKIP_REASON_LABELS = {
@@ -813,7 +831,7 @@ function formatTargetCountText(targetCount, unsupportedCount) {
 }
 
 function swatchKindLabel(kind) {
-    var keys = { global: 'swatchGlobal', spot: 'swatchSpot', gradient: 'swatchGradient' };
+    var keys = { global: 'swatchGlobal', spot: 'swatchSpot', registration: 'swatchRegistration', gradient: 'swatchGradient' };
     return uiText(keys[kind]);
 }
 
@@ -880,12 +898,12 @@ function swatchPreviewColors(entry, cache) {
         for (var i = 0; i < stops.length; i++) {
             var stop = stops[i];
             var rgb = swatchPreviewRGB(stop.color, cache);
-            var position = stop.rampPoint;
+            var ramp = stop.rampPoint;
             var opacity = stop.opacity;
-            if (typeof position !== 'number' || !isFinite(position) || typeof opacity !== 'number' || !isFinite(opacity)) {
+            if (typeof ramp !== 'number' || !isFinite(ramp) || typeof opacity !== 'number' || !isFinite(opacity)) {
                 throw new Error('Gradient preview attributes unavailable');
             }
-            samples.push({ position: position / 100, color: [rgb[0], rgb[1], rgb[2], clamp01(opacity / 100)] });
+            samples.push({ position: ramp / 100, color: [rgb[0], rgb[1], rgb[2], clamp01(opacity / 100)] });
         }
         if (samples.length < 2) throw new Error('Gradient preview unavailable');
         samples.sort(function (a, b) { return a.position - b.position; });
@@ -911,6 +929,7 @@ function swatchPreviewColors(entry, cache) {
 }
 
 function decodeIwashiKitSwatchPreview(hex, kind) {
+    if (kind === 'registration') return { kind: 'registration', colors: [] };
     var samples = kind === 'gradient' ? 15 : 1;
     if (hex.length !== samples * 8 || !/^[0-9a-f]+$/.test(hex)) {
         return { kind: 'unknown', colors: [] };
@@ -942,7 +961,12 @@ function createSwatchPreviewPNG(preview) {
             var distance = Math.sqrt(dx * dx + dy * dy);
             var alpha = clamp01(7 - distance);
             var color;
-            if (distance > 5.8) color = borderColor;
+            if (preview.kind === 'registration') {
+                // Keep the target legible against both light and dark list backgrounds.
+                alpha = 1;
+                var ink = dx === 0 || dy === 0 ? 1 : clamp01(1.2 - Math.abs(distance - 5));
+                color = [1 - ink, 1 - ink, 1 - ink, 1];
+            } else if (distance > 5.8) color = borderColor;
             else if (preview.kind === 'solid') color = preview.colors[0];
             else if (preview.kind === 'gradient') color = preview.colors[x];
             else {
@@ -1057,10 +1081,11 @@ function createSwatchList(parent, entries, width, height, checkable, showKind) {
 
     for (var i = 0; i < entries.length; i++) {
         var entry = entries[i];
-        var item = list.add('item', checkable ? checkText(entry.ignored) : entry.name);
+        var displayName = entry.kind === 'registration' ? uiText('swatchRegistration') : entry.name;
+        var item = list.add('item', checkable ? checkText(entry.ignored) : displayName);
         var label = checkable ? item.subItems[0] : item;
-        if (checkable) label.text = entry.name;
-        if (showKind) item.subItems[checkable ? 1 : 0].text = swatchKindLabel(entry.kind);
+        if (checkable) label.text = displayName;
+        if (showKind && entry.kind !== 'registration') item.subItems[checkable ? 1 : 0].text = swatchKindLabel(entry.kind);
         try { label.image = swatchPreviewImage(previewFor(entry)); } catch (imageError) { }
     }
 
@@ -1068,11 +1093,11 @@ function createSwatchList(parent, entries, width, height, checkable, showKind) {
         if (!item) return;
         var entry = entries[item.index];
         if (!entry) return;
-        var help = entry.name;
+        var help = entry.kind === 'registration' ? uiText('swatchRegistration') : entry.name;
         if (showKind) {
-            var helpKey = entry.previewKind === 'gradient' ? 'swatchGradientPreviewHelp' :
+            var helpKey = entry.kind === 'registration' ? 'registrationHelp' : entry.previewKind === 'gradient' ? 'swatchGradientPreviewHelp' :
                 entry.previewKind === 'unknown' ? 'swatchPreviewUnavailable' : 'swatchPreviewHelp';
-            help += '\n' + swatchKindLabel(entry.kind) + '\n' + uiText(helpKey);
+            help += (entry.kind === 'registration' ? '' : '\n' + swatchKindLabel(entry.kind)) + '\n' + uiText(helpKey);
         }
         if (checkable) help += '\n' + uiText('swatchCheckHelp');
         list.helpTip = help;
@@ -2463,7 +2488,7 @@ function refineWithMaskLS(start, targetLab, allowed, currentLab) {
         for (var c = 0; c < p; c++) J[r][c] = 0;
     }
     for (var ci = 0; ci < p; ci++) {
-        var ch = cols[ci];
+        ch = cols[ci];
         var h = LS_JACOBIAN_STEP;
         var trial = copyCMYK(cur);
         trial[ch] = clampPct(trial[ch] + h);
@@ -3748,6 +3773,7 @@ function walkSelectionArtItems(visitor, unsupportedVisitor, heartbeat) {
     var pending = [];
     var pendingGroups = {};
     var pendingCompounds = {};
+    var protectedBranches = {};
 
     function itemKey(item) {
         return artItemKey(item, references);
@@ -3762,6 +3788,37 @@ function walkSelectionArtItems(visitor, unsupportedVisitor, heartbeat) {
         }
         parents[key] = parent;
         return parent;
+    }
+
+    // Illustrator can report locked and hidden descendants as selected when
+    // their parent group is selected. Recovery scans can also reach a child
+    // without visiting its parent, so cache the entire ancestor decision.
+    function isProtectedBranch(item, key) {
+        var chain = [], seen = {}, blocked = false;
+        while (item && item !== doc) {
+            if (typeof protectedBranches[key] !== 'undefined') {
+                blocked = protectedBranches[key];
+                break;
+            }
+            if (seen[key]) { blocked = true; break; }
+            seen[key] = true;
+            chain.push(key);
+            try {
+                if (item.locked || item.hidden || (item.typename === 'Layer' && item.visible === false)) {
+                    blocked = true;
+                    break;
+                }
+            } catch (e) {
+                if (isUserCancelledError(e)) throw e;
+                blocked = true;
+                break;
+            }
+            item = parentOf(item, key);
+            if (typeof item === 'undefined') { blocked = true; break; }
+            if (item) key = itemKey(item);
+        }
+        for (var i = 0; i < chain.length; ++i) protectedBranches[chain[i]] = blocked;
+        return blocked;
     }
 
     function compoundOwner(item, knownKey) {
@@ -3913,25 +3970,48 @@ function walkSelectionArtItems(visitor, unsupportedVisitor, heartbeat) {
         }
         var collections = ['pathItems', 'groupItems', 'compoundPathItems', 'textFrames', 'meshItems', 'placedItems',
             'rasterItems', 'pluginItems', 'symbolItems', 'graphItems', 'nonNativeItems', 'legacyTextItems'];
+        function addMissingChild(child) {
+            var childKey = itemKey(child);
+            var parent = parentOf(child, childKey);
+            if (!parent || itemKey(parent) !== key || found[childKey]) return;
+            found[childKey] = true;
+            foundCount++;
+            // 補完した子は、先に取得できた子の後で処理する。
+            stack.splice(start, 0, child);
+            stackKeys.splice(start, 0, childKey);
+            stackOwners.splice(start, 0, owner);
+            stackOwnerKeys.splice(start, 0, ownerKey);
+        }
         for (var c = 0; c < collections.length; c++) {
-            readCollection(item, collections[c], function (child) {
-                var childKey = itemKey(child);
-                var parent = parentOf(child, childKey);
-                if (!parent || itemKey(parent) !== key || found[childKey]) return;
-                found[childKey] = true;
-                foundCount++;
-                // 補完した子は、先に取得できた子の後で処理する。
-                stack.splice(start, 0, child);
-                stackKeys.splice(start, 0, childKey);
-                stackOwners.splice(start, 0, owner);
-                stackOwnerKeys.splice(start, 0, ownerKey);
-            });
+            readCollection(item, collections[c], addMissingChild);
         }
         var expected = emptyClip ? -1 : length;
         if (expected < 0 || foundCount < expected) {
             var record = { item: item, key: key, type: 'GroupItem', expected: expected, found: found, count: foundCount };
             pending.push(record);
             pendingGroups[key] = record;
+        }
+    }
+
+    function walkCompound(item, key) {
+        var representative = null;
+        // 最初に取得できたPathItemを代表とする。取得不能な添字の後も調べる。
+        readCollection(item, 'pathItems', function (child) {
+            try {
+                if (child.typename === 'PathItem') { representative = child; return false; }
+                else {
+                    stack.push(child);
+                    stackKeys.push(null);
+                    stackOwners.push(item);
+                    stackOwnerKeys.push(key);
+                }
+            } catch (e2) { if (isUserCancelledError(e2)) throw e2; }
+        });
+        if (representative) {
+            emit(representative, 'PathItem', item, key);
+        } else {
+            pending.push({ item: item, key: key, type: 'CompoundPathItem' });
+            pendingCompounds[key] = item;
         }
     }
 
@@ -3944,6 +4024,7 @@ function walkSelectionArtItems(visitor, unsupportedVisitor, heartbeat) {
             var ownerKey = stackOwnerKeys.pop();
             if (states[key] & 1) continue;
             states[key] = (states[key] || 0) | 1;
+            if (isProtectedBranch(item, key)) continue;
             var type;
             try { type = String(item.typename); } catch (e) {
                 if (isUserCancelledError(e)) throw e;
@@ -3958,25 +4039,7 @@ function walkSelectionArtItems(visitor, unsupportedVisitor, heartbeat) {
                 }
                 walkGroup(item, key, owner, ownerKey);
             } else if (type === 'CompoundPathItem') {
-                var representative = null;
-                // 最初に取得できたPathItemを代表とする。取得不能な添字の後も調べる。
-                readCollection(item, 'pathItems', function (child) {
-                    try {
-                        if (child.typename === 'PathItem') { representative = child; return false; }
-                        else {
-                            stack.push(child);
-                            stackKeys.push(null);
-                            stackOwners.push(item);
-                            stackOwnerKeys.push(key);
-                        }
-                    } catch (e2) { if (isUserCancelledError(e2)) throw e2; }
-                });
-                if (representative) {
-                    emit(representative, 'PathItem', item, key);
-                } else {
-                    pending.push({ item: item, key: key, type: type });
-                    pendingCompounds[key] = item;
-                }
+                walkCompound(item, key);
             } else if (type === 'PathItem') {
                 if (typeof owner === 'undefined') {
                     owner = pathOwner(item, key);
@@ -4767,12 +4830,31 @@ var IwashiKitGCRBridge = (function () {
         return response.split("\n");
     }
 
+    var canDefer, canProcessInks;
+    function capabilitiesV5() {
+        var rows = request("getGCRCapabilitiesV5", "");
+        canDefer = rows[3] === "interactiveExpansion\t1";
+        canProcessInks = canDefer && rows[4] === "processInks\t1";
+        return rows;
+    }
+
+    function supportsInkConversion() {
+        return supportsDeferral() && canProcessInks;
+    }
+
+    function supportsDeferral() {
+        if (canDefer === undefined) {
+            try { capabilitiesV5(); } catch (error) { return false; }
+        }
+        return canDefer;
+    }
+
     function isAvailable() {
         try {
             var info = request("getPluginInfo", "");
             // The release version is major.minor.patch. Require at least 1.0.0.
             if (!/^pluginVersion\t[1-9]\d*\.\d+\.\d+$/.test(info[1])) return false;
-            var capabilities = request("getGCRCapabilitiesV5", "");
+            var capabilities = capabilitiesV5();
             return capabilities[1] === "algorithmVersion\t3.2" &&
                    capabilities[2] === "settingsVersion\t5";
         } catch (error) {
@@ -4788,6 +4870,52 @@ var IwashiKitGCRBridge = (function () {
         }
     }
 
+    function supportsBoostSettings() {
+        try {
+            return request("getGCRCapabilitiesV8", "")[2] === "settingsVersion\t8";
+        } catch (error) {
+            return false;
+        }
+    }
+
+    // Selection V8 / numeric V5. Empty positions inherit native defaults.
+    function boostField(settings) {
+        function invalid() { throw pluginError("invalidGCRSettings", "Invalid K boost settings"); }
+        function check(obj, names) {
+            if (!obj || typeof obj !== "object" || obj instanceof Array) invalid();
+            for (var name in obj) {
+                if (!Object.prototype.hasOwnProperty.call(obj, name)) continue;
+                var j = 0;
+                while (j < names.length && names[j] !== name) ++j;
+                if (j === names.length) invalid();
+            }
+        }
+        var fields = [];
+        function group(obj, names) {
+            if (obj === undefined) obj = {};
+            check(obj, names);
+            for (var i = 0; i < names.length; ++i) {
+                var value = obj[names[i]];
+                if (value === undefined) fields.push("");
+                else if (typeof value === "number" && isFinite(value)) fields.push(value);
+                else invalid();
+            }
+        }
+        check(settings, ["grayTone", "darkColor", "rgbBlack"]);
+        group(settings.grayTone, ["startL", "minChroma", "blackChroma"]);
+        group(settings.darkColor, ["startK", "maxChroma", "curveStrength", "curveExponent"]);
+        group(settings.rgbBlack, ["lightnessTolerance", "startChroma", "blackChroma", "maxChroma"]);
+        return fields.join(",");
+    }
+
+    function supportsRGBBlack() {
+        try {
+            return request("getGCRCapabilitiesV7", "")[2] === "settingsVersion\t7";
+        } catch (error) {
+            return false;
+        }
+    }
+
     function readCount(value) {
         var count = Number(value);
         if (!/^\d+$/.test(value) || !isFinite(count)) {
@@ -4796,8 +4924,8 @@ var IwashiKitGCRBridge = (function () {
         return count;
     }
 
-    function listIgnoredSwatches() {
-        var rows = request("listGCRSwatches", "");
+    function listIgnoredSwatches(directAPI) {
+        var rows = request(!directAPI && supportsInkConversion() ? "listGCRProcessSwatches" : "listGCRSwatches", "");
         var version = rows[1].split("\t");
         if (version[0] !== "catalogVersion" || !/^[1-9]\d*$/.test(version[1])) {
             throw pluginError("invalidResponse", "Invalid IwashiKit swatch catalog");
@@ -4810,7 +4938,7 @@ var IwashiKitGCRBridge = (function () {
                 catalog.failures = readCount(row[1]);
             } else if (row[0] === "swatch") {
                 if (row.length !== 5 || !/^[1-9]\d*$/.test(row[1]) ||
-                    !/^(global|spot|gradient)$/.test(row[2])) {
+                    !/^(global|spot|gradient|registration)$/.test(row[2])) {
                     throw pluginError("invalidResponse", "Invalid IwashiKit swatch entry");
                 }
                 catalog.entries.push({
@@ -4822,10 +4950,47 @@ var IwashiKitGCRBridge = (function () {
                 });
             }
         }
+        // Keep SDK catalog keys stable when moving Registration ahead of other swatches.
+        for (var j = 1; j < catalog.entries.length; ++j) {
+            if (catalog.entries[j].kind === "registration") {
+                catalog.entries.unshift(catalog.entries.splice(j, 1)[0]);
+                break;
+            }
+        }
         return catalog;
     }
 
+    function readExpansion(rows) {
+        var header = (rows[1] || '').split('\t');
+        if (header.length !== 2 || header[0] !== 'expandable')
+            throw pluginError('invalidResponse', 'Missing expansion count');
+        var count = readCount(header[1]), targets = [], ids = {};
+        for (var i = 2; i < rows.length; i++) {
+            if (!rows[i] || /^processingUs\t\d+$/.test(rows[i])) continue;
+            var row = rows[i].split('\t');
+            if (row.length !== 3 || row[0] !== 'target' || !/^[0-9a-fA-F-]+$/.test(row[1]) ||
+                ids['#' + row[1]] || !/^\d+:(?:[BSFPTG][a-f0-9]*;)+$/.test(row[2]))
+                throw pluginError('invalidResponse', 'Invalid expansion target');
+            ids['#' + row[1]] = true;
+            targets.push({ id: row[1], state: row[2] });
+        }
+        if (count !== targets.length) throw pluginError('invalidResponse', 'Incomplete expansion targets');
+        return targets;
+    }
+
+    function inspectExpansion(options, locale) {
+        return selectionRequest(options, locale, true);
+    }
+
     function apply(options, locale) {
+        return selectionRequest(options, locale, false);
+    }
+
+    function applyInteractive(options, locale, reportOnly) {
+        return selectionRequest(options, locale, false, supportsDeferral() ? reportOnly : null);
+    }
+
+    function selectionRequest(options, locale, inspect, reportOnly) {
         var ignored = options.ignoredSwatches || [];
         var version = "0";
         var ids = [];
@@ -4846,9 +5011,12 @@ var IwashiKitGCRBridge = (function () {
         if (typeof low !== "number" || !(low >= 0 && low <= 5 && low === Math.floor(low)) ||
             typeof high !== "number" || !(high === 0 || (high >= 95 && high <= 99 && high === Math.floor(high))) ||
             typeof skipWhite !== "boolean") throw pluginError("invalidGCRSettings", "Invalid output settings");
-        var extended = low || high || skipWhite;
+        var rgbBlack = options.rgbBlack === undefined ? false : options.rgbBlack;
+        if (typeof rgbBlack !== "boolean") throw pluginError("invalidGCRSettings", "Invalid RGB black option");
+        var custom = options.kBoostSettings !== undefined;
+        var extended = low || high || skipWhite || rgbBlack || custom;
         var fields = [
-            extended ? "6" : "5",
+            custom ? "8" : (rgbBlack ? "7" : (extended ? "6" : "5")),
             options.enableSaturationBoost ? options.saturationBoostPct : 0,
             options.grayBoost ? 1 : 0,
             options.darkBoost ? 1 : 0,
@@ -4860,11 +5028,18 @@ var IwashiKitGCRBridge = (function () {
             options.step === undefined ? 0 : options.step
         ];
         if (extended) fields.push(low, high, skipWhite ? 1 : 0);
+        if (rgbBlack || custom) fields.push(rgbBlack ? 1 : 0);
+        if (custom) fields.push(boostField(options.kBoostSettings));
         fields.push(ids.join(","));
         var input = fields.join("\t");
 
-        var rows = request("applyGCRSelection", input);
+        var prefix = (inspect || reportOnly) && supportsInkConversion() ? "inks\t" : "";
+        if (inspect) return readExpansion(request("inspectGCRExpansion", prefix + input));
+        var rows = reportOnly ? request("applyGCRInteractive", prefix + reportOnly.join(",") + "\t" + input)
+                              : request("applyGCRSelection", input);
         var result = { issues: [], skipDetails: [], unsupportedTypes: [], paintDetails: [], ignoredSwatches: [], documentRedrawn: false };
+        var expansion = { details: [] }, invalidExpansion = false, expansionKeys = {};
+        var kOnlyCount;
         var counts = ["selectedObjects", "changedObjects", "ignoredObjects", "skippedObjects",
             "selectedSkippedObjects", "overprintAdjustedPaints", "processingUs"];
         var found = {};
@@ -4883,6 +5058,29 @@ var IwashiKitGCRBridge = (function () {
                 result.unsupportedTypes.push({ key: name.substring("unsupported.".length), count: readCount(row[1]) });
             } else if (name.indexOf("paint.") === 0) {
                 result.paintDetails.push({ key: name.substring(6), count: readCount(row[1]) });
+            } else if (name.indexOf("expansion.") === 0) {
+                // Optional report rows must never turn a completed conversion into an apply error.
+                var field = name.substring(10), amount = Number(row[1]);
+                if (row.length !== 2 || !/^\d+$/.test(row[1]) || !isFinite(amount) || expansionKeys[name]) {
+                    invalidExpansion = true;
+                } else if (field === "affected" || field === "incomplete") {
+                    expansion[field] = amount;
+                } else if (/^(art|blend|symbol)\.(fill|stroke|mesh|gradient|global|spot|registration)$/.test(field) && amount) {
+                    expansion.details.push({ key: field, count: amount });
+                } else {
+                    invalidExpansion = true;
+                }
+                expansionKeys[name] = true;
+            } else if (name === "expansionProbe") {
+                result.expansionProbe = row[1] === "1";
+            } else if (name === "hasExpansionTargets") {
+                result.hasExpansionTargets = row[1] === "1";
+            } else if (name === "kOnlyObjects") {
+                // Optional on older AIPs. Never fail a completed conversion on a bad summary.
+                kOnlyCount = kOnlyCount === undefined && row.length === 2 && /^\d+$/.test(row[1])
+                    ? Number(row[1]) : -1;
+            } else if (name === "processInkObjects" && /^\d+$/.test(row[1])) {
+                result.processInkObjects = Number(row[1]);
             } else if (name === "ignoredSwatch") {
                 if (/^[1-9]\d*$/.test(row[1]) && byID[row[1]]) result.ignoredSwatches.push(byID[row[1]]);
             } else if (name === "documentRedrawn") {
@@ -4900,10 +5098,20 @@ var IwashiKitGCRBridge = (function () {
         for (i = 0; i < counts.length; i++) {
             if (!found[counts[i]]) throw pluginError("invalidResponse", "Incomplete IwashiKit GCR report");
         }
+        if (kOnlyCount >= 0 && kOnlyCount <= result.changedObjects) result.kOnlyObjects = kOnlyCount;
+        var detailTotal = 0;
+        for (i = 0; i < expansion.details.length; i++) {
+            detailTotal += expansion.details[i].count;
+            if (expansion.details[i].count > expansion.affected) invalidExpansion = true;
+        }
+        if (!invalidExpansion && expansion.affected <= result.skippedObjects &&
+            expansion.incomplete <= result.skippedObjects && detailTotal >= expansion.affected) {
+            result.expansion = expansion;
+        }
         return result;
     }
 
-    return { isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, listIgnoredSwatches: listIgnoredSwatches, apply: apply };
+    return { isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, applyInteractive: applyInteractive, apply: apply };
 }());
 
 var iwashiKitOptions = (function () {
@@ -4912,16 +5120,19 @@ var iwashiKitOptions = (function () {
         targetOptions: { ja: "変換対象オプション", en: "Conversion Targets" },
         postOptions: { ja: "後処理オプション", en: "Post-processing Options" },
         ignoreSpecifiedSwatches: { ja: "指定したグローバルスウォッチを無視", en: "Ignore specified global swatches" },
+        ignoreAllKinds: { ja: "指定スウォッチを無視", en: "Ignore specified swatches" },
         ignoreSpecifiedSwatchesHelp: {
             ja: "グローバルカラー、特色、グラデーションから選べます。チェックしたスウォッチの定義を使うオブジェクト全体を無視します。濃度違いとグラデーションの停止点を含みます。テキストはフレーム全体が対象です。",
             en: "Choose from global colors, spot colors and gradients. Ignores entire objects using the checked swatch definitions, including tints and gradient stops. Text is handled per frame."
         },
-        ignoredSwatchList: { ja: "無視するグローバル/グラデーション/特色スウォッチ", en: "Global, gradient and spot swatches to ignore" },
+        ignoredSwatchList: { ja: "無視するスウォッチ", en: "Swatches to ignore" },
         noLinkedSwatches: { ja: "対象のスウォッチがありません。", en: "No eligible swatches." },
         swatchListReadFailed: { ja: "スウォッチを取得できませんでした。", en: "Could not read the swatches." },
         swatchListPartial: { ja: "取得できなかったスウォッチ: {count}件", en: "Unreadable swatches: {count}" },
         swatchGlobal: { ja: "グローバル", en: "Global color" },
         swatchSpot: { ja: "特色", en: "Spot color" },
+        swatchRegistration: { ja: "レジストレーション", en: "Registration" },
+        registrationHelp: { ja: "トンボなどを全版に残すにはチェックしてください。未指定ではCMYKに変換します。", en: "Check to keep marks on all plates. Unchecked registration colors convert to CMYK." },
         swatchGradient: { ja: "グラデーション", en: "Gradient" },
         swatchCheckHelp: { ja: "□：無視指定なし／■：無視指定あり。行をクリックすると切り替わります。Spaceは離したときに、最後に操作した行を1回だけ切り替えます。", en: "□: not ignored / ■: ignored. Click a row to toggle it. Press and release Space to toggle the last active row once." },
         swatchPreviewHelp: { ja: "識別用のRGBプレビュー", en: "RGB preview for identification" },
@@ -4937,13 +5148,31 @@ var iwashiKitOptions = (function () {
         saturationAmount: { ja: "彩度", en: "Amount" },
         saturationAmountHelp: { ja: "彩度を上げる割合です。", en: "Saturation increase amount." },
         kBoost: { ja: "Kブースト", en: "K boost" },
+        rgbBlack: { ja: "RGBブラックや黒に近い混色をK100にする", en: "Set RGB black and near-blacks to 100% K" },
+        widerBlack: { ja: "K100%にする対象カラーを広げる", en: "Expand the range of colors set to 100% K" },
+        widerBlackHelp: {
+            ja: "通常より少し明るい混色や、色味の強い混色もK100%にします。\n濃紺や濃茶の色味が失われることがあります。",
+            en: "Include slightly lighter or more colorful near-blacks.\nDark blues and browns may lose their hue."
+        },
+        rgbBlackHelp: {
+            ja: "黒に近い混色をK100にします。元から単色の色は維持します。\n右ほど暗く、上ほど色味が強くなります。\n紫は対象範囲を簡略化した目安です。\n濃い部分はK100と同じ明度か、それより暗い色です。\nK100より暗い色は明るくなります。\n彩度の上限はK100よりL*が{0}高い位置でC*{1}、\nK100の明度でC*{2}、さらに暗くなると最大C*{3}です。\nごく暗い紺や茶色もK100になることがあります。\nRGB 0/0/0のCMYK変換値と比べて、\n4版すべてが基準値以上なら紫の範囲外でも対象です。\n図はJapan Color 2011 Coatedでの目安です。",
+            en: "Near-black mixes become 100% K. Single-ink colors stay unchanged.\nDarker to the right, more colorful toward the top.\nPurple shows a simplified estimate of the range.\nThe deeper fill marks colors as dark as 100% K or darker.\nColors darker than 100% K will lighten.\nFrom {0} L* above 100% K, the chroma limit rises from C* {1}\nto {2} at 100% K and up to {3} in deeper shadows.\nVery dark blues and browns may also become 100% K.\nA mix outside the purple area still qualifies if all four CMYK channels\nmeet or exceed their respective values for RGB 0/0/0.\nExample based on Japan Color 2011 Coated."
+        },
         grayBoost: { ja: "グレートーンをK版のみにする", en: "Convert gray tones to K only" },
         grayBoostHelp: {
+            ja: "右ほど暗く、上ほど色味が強くなります。\n緑はグレーをK単色にする範囲の目安です。\nL*{6}からK100の明度まで、彩度の上限はC*{7}からC*{8}に上がります。\nK100より明るい色は、K単色との色差も考慮します。\n濃い部分はK100と同じか、それより暗い範囲です。\nこの範囲の対象色はK100になり、より暗い色は明るくなります。\n図はJapan Color 2011 Coatedでの目安です。",
+            en: "Darker to the right, more colorful toward the top.\nGreen shows the approximate range of near-neutral grays.\nThe chroma limit rises from C* {7} at L* {6} to C* {8} at 100% K.\nFor tones lighter than 100% K, color difference also matters.\nThe deeper fill marks colors as dark as 100% K or darker.\nEligible colors here become 100% K. Darker colors lighten.\nIllustration based on Japan Color 2011 Coated."
+        },
+        legacyGrayBoostHelp: {
             ja: "右ほど暗く、上ほど色味が強くなります。緑の範囲がK単色化の目安です。色味のあるグレーも、元の明度に近いK単色に変換します。",
             en: "Darker tones are on the right. Color intensity increases upward. The green area shows the approximate range. Converts neutral and tinted grays to K only at a similar lightness."
         },
         darkBoost: { ja: "暗い低彩度カラーをK版のみにする", en: "Convert dark, low-saturation colors to K only" },
         darkBoostHelp: {
+            ja: "右ほど暗く、上ほど色味が強くなります。\nオレンジは、暗い低彩度色をK単色にする範囲の目安です。\nK{4}相当より暗くなるにつれて、彩度の上限が上がります。\nK100相当では約C* {5}です。\n濃い部分はK100と同じか、それより暗い範囲です。\nこの範囲の対象色はK100になり、より暗い色は明るくなります。\n図はJapan Color 2011 Coatedでの目安です。",
+            en: "Darker to the right, more colorful toward the top.\nOrange shows the approximate range of dark, low-chroma colors.\nThe limit rises for colors darker than {4}% K and reaches\nabout C* {5} at 100% K.\nThe deeper fill marks colors as dark as 100% K or darker.\nEligible colors here become 100% K. Darker colors lighten.\nIllustration based on Japan Color 2011 Coated."
+        },
+        legacyDarkBoostHelp: {
             ja: "オレンジの範囲がK単色化の目安です。元の明度に最も近いKが95%以上なら濃紺や濃茶も対象です。暗部が明るくなる場合があります。",
             en: "The orange area shows the approximate range. When the nearest K is 95% or higher, even dark blues and browns are converted. Shadows may lighten."
         },
@@ -4963,7 +5192,19 @@ var iwashiKitOptions = (function () {
             en: "Colors can change considerably. Rounds each final CMYK channel to the nearest 5% or 10%, including single-ink colors. Pale colors may disappear and gradients may show banding."
         },
         skipGradients: { ja: "グラデーション（メッシュ含む）を変換しない", en: "Skip gradients (including meshes)" },
+        repeatSwatchHelp: {
+            ja: "リピートでは、繰り返し元のオブジェクトごとに除外を判定します。",
+            en: "In a repeat, each source object is checked separately."
+        },
+        targetOptionsHelp: {
+            ja: "パスや複合パスの複数の塗り・線も変換します。\nグループ、テキスト、メッシュを全体選択すると、\nアピアランスに追加した塗り・線も対象になります。\nラジアル、グリッド、ミラーのリピートは、全体を選択すると\n分割せずに繰り返し元の色を変換します。",
+            en: "Converts multiple fills and strokes on paths and compound paths.\nSelect an entire group, text frame or mesh to include fills and\nstrokes added in the Appearance panel.\nSelect an entire radial, grid or mirror repeat to convert its\nsource colors without expanding it."
+        },
         skipGradientsHelp: {
+            ja: "通常のグラデーション、フリーグラデーションのポイントとライン、\nメッシュの頂点の色を維持します。\n同じオブジェクトの単色の塗り・線は変換します。\nオフでメッシュを変換すると、頂点間の色が変わることがあります。",
+            en: "Preserves gradients, including freeform points and lines,\nand the colors of mesh points.\nSolid fills and strokes on the same object are still converted.\nConverting a mesh can change colors between points."
+        },
+        legacySkipGradientsHelp: {
             ja: "グラデーションの塗り・線とグラデーションメッシュを保持します。同じパスの通常色は変換します。メッシュを変換すると頂点間の色が変わる場合があります。",
             en: "Preserves gradients and gradient meshes. Solid paints on the same path remain eligible. Converting a mesh can change colors between nodes."
         },
@@ -4973,8 +5214,8 @@ var iwashiKitOptions = (function () {
             en: "After all conversion options, replaces solid C0/M0/Y0/K100 fills, strokes, and text colors in the selection with one C0/M0/Y1/K100 global swatch and disables their overprint attributes, including existing K100 colors and 100% grayscale black. Yellow is set to 1.01% and verified to remain at or above 1% after storage. Also checks overprint on eligible paints already using the dedicated swatch. The object and all parent groups and layers must have 100% opacity. Gradients are excluded. Opacity masks and individual appearance opacity cannot be checked."
         },
         autoBlackOverprintNotice: {
-            ja: "自動墨ノセ処理回避のため、K100オブジェクトをK100/Y1のグローバルスウォッチに登録しました。ノセにしたいものは個別に選択し、K100にしてください。",
-            en: "To avoid automatic black overprinting, K100 objects have been assigned to a K100/Y1 global swatch. For objects you want to overprint, select them individually and set them to K100."
+            ja: "自動墨ノセを避けるため、K100のオブジェクトに\nK100/Y1のグローバルスウォッチを適用しました。\nノセにしたいものは個別に選択し、K100にしてください。",
+            en: "To prevent automatic black overprinting, K100 objects now use\na K100/Y1 global swatch. To overprint individual objects,\nselect them and set them to K100."
         },
         cancel: { ja: "キャンセル", en: "Cancel" },
         requireCMYK: { ja: "CMYKドキュメントで実行してください", en: "Run this script in a CMYK document." },
@@ -4985,21 +5226,59 @@ var iwashiKitOptions = (function () {
         processingTime: { ja: "処理時間", en: "Processing time" },
         skippedCount: { ja: "未適用件数", en: "Skipped items" },
         skippedCountUnit: { ja: "件", en: "items" },
-        selectSkippedObjects: { ja: "非対応オブジェクトを選択する", en: "Select unsupported objects" },
-        selectSkippedObjectsHelp: {
-            ja: "ブレンドなどの非対応オブジェクトだけを選択します。該当するものがない場合は選択を解除します。",
-            en: "Selects unsupported objects after conversion. Clears the selection if there are none."
+        retryButton: { ja: "分割して再実行", en: "Expand and Run Again" },
+        expansionTitle: { ja: "除外項目を含む分割対象", en: "Objects with exclusions in the expansion selection" },
+        expansionBlend: { ja: "ブレンド内", en: "In blends" },
+        expansionSymbol: { ja: "シンボル内", en: "In symbols" },
+        expansionSwatch: { ja: "無視スウォッチ（{kind}）", en: "Ignored swatch ({kind})" },
+        expansionIncomplete: { ja: "内部をすべて確認できなかった対象", en: "Objects not fully inspected" },
+        expansionUnavailable: { ja: "分割対象の除外項目を確認できませんでした。", en: "Could not check exclusions before expansion." },
+        selectiveExpansion: {
+            ja: "指定した色とグラデーションを保護しながら、必要な項目を分割します。",
+            en: "Only the required components are expanded to preserve excluded paints."
         },
+        expansionWarning: {
+            ja: "分割・拡張で除外した色が変換される場合があります。",
+            en: "Expansion may cause excluded colors to be converted."
+        },
+        expansionOverlap: { ja: "同じ対象を複数の項目に数えています。", en: "Some objects appear in more than one category." },
+        selectAndExit: { ja: "選択して終了", en: "Select and Exit" },
+        retryTitle: { ja: "分割・拡張後の変換結果", en: "Conversion Results After Expansion" },
+        deferredRetryNote: {
+            ja: "分割対象は塗り・線ともに未変換です。分割後に一度だけ変換します。\n「選択して終了」ではそのまま残します。\n分割すると文字はアウトラインになります。",
+            en: "Pending fills and strokes are converted once after expansion.\nSelect and Exit leaves them unchanged.\nExpanding text converts it to outlines."
+        },
+        retryNote: {
+            ja: "必要な箇所を分割・拡張し、同じ設定で一度だけ再変換します。\n処理済みの塗り・線も対象です。\n文字はアウトライン化されます。",
+            en: "Expand as needed and convert once with the same settings.\nThis includes previously converted fills and strokes.\nExpanding text converts it to outlines."
+        },
+        retrySelectionError: { ja: "未適用オブジェクトの選択を復元できませんでした。", en: "Could not restore the skipped selection." },
+        retryFileError: { ja: "分割・拡張用の一時ファイルを作成できませんでした。", en: "Could not create the temporary Expand action." },
+        retryFailed: { ja: "再変換を中止しました。分割・拡張の状態を確認してください。", en: "Conversion stopped. Check the state of the expanded artwork." },
+        retryEmpty: { ja: "分割・拡張後の選択がありません。", en: "Nothing is selected after expansion." },
+        retryApplyError: { ja: "分割・拡張後の再変換に失敗しました。分割・拡張は取り消していません。", en: "Conversion failed after expansion. Expansion has not been undone." },
+
         skippedObjectsSelected: {
             ja: "未適用オブジェクトを選択しました。分割・拡張が可能なオブジェクトは処理してから、再度実行してください。",
             en: "Unapplied objects were selected. For objects that can be divided or expanded, process them first and run the script again."
         },
         skippedObjectsPartiallySelected: {
-            ja: "未適用オブジェクト{total}件のうち{selected}件を選択しました。選択できなかったオブジェクトがあります。",
-            en: "Selected {selected} of {total} unapplied objects. Some objects could not be selected."
+            ja: "未適用オブジェクト{total}件のうち{selected}件を選択しました。\n選択できなかったオブジェクトがあります。",
+            en: "Selected {selected} of {total} unapplied objects.\nSome objects could not be selected."
         },
         secondsUnit: { ja: "秒", en: "sec" },
         changedObjects: { ja: "変更したオブジェクト", en: "Changed objects" },
+        processInkObjects: { ja: "うち特色・レジストレーションをCMYK化", en: "Spot / registration to CMYK" },
+        inkSwatchHelp: {
+            ja: "未指定の特色・レジストレーションは濃度を反映してCMYK化し、GCR処理します。\nチェックすると該当する塗り・線と、その色を含むグラデーション全体を保持します。\nトンボを残す場合はレジストレーションをチェックしてください。\nグローバルカラーとグラデーションの指定はオブジェクト全体を除外します。",
+            en: "Unchecked spot and registration colors convert to CMYK at their applied tint before GCR.\nCheck to preserve matching fills, strokes and entire gradients containing these inks.\nCheck Registration to keep printer’s marks on every plate.\nChecked global colors and gradient swatches exclude the entire object."
+        },
+        inkCountHelp: { ja: "塗りと線の一方だけを保護した場合、無視件数と変更件数に重複があります。", en: "An object with both protected and converted paints counts in both totals." },
+        kOnlyObjects: { ja: "うちK単色化", en: "Converted to K only" },
+        kOnlyHelp: {
+            ja: "混色が1か所以上K単色になったオブジェクトの数です。\n塗りと線の両方が該当しても1件です。\n通常GCRを含み、墨ノセ回避用スウォッチへの置換前に判定します。",
+            en: "Counts each object once if any mixed ink became K only,\neven if both fill and stroke changed. Includes standard GCR.\nCounted before substituting the overprint avoidance swatch."
+        },
         unsupportedObject: { ja: "未対応オブジェクト", en: "Unsupported objects" },
         BlendItem: { ja: "ブレンド", en: "Blend" },
         MeshItem: { ja: "グラデーションメッシュ", en: "Gradient mesh" },
@@ -5015,7 +5294,7 @@ var iwashiKitOptions = (function () {
         RadialRepeat: { ja: "ラジアルリピート", en: "Radial repeat" },
         GridRepeat: { ja: "グリッドリピート", en: "Grid repeat" },
         Symmetry: { ja: "ミラーリピート", en: "Mirror repeat" },
-        ConcentricRepeat: { ja: "同心円リピート", en: "Concentric repeat" },
+        ConcentricRepeat: { ja: "リピート（種類不明）", en: "Repeat (unknown type)" },
         Unknown: { ja: "種別不明のオブジェクト", en: "Unknown object type" },
         unsupportedPaint: { ja: "非対応の塗り・線（プラグインから内訳の通知なし）", en: "Unsupported fill or stroke (no details from plug-in)" },
         "paint.pattern": { ja: "パターン", en: "Pattern" },
@@ -5066,13 +5345,12 @@ var iwashiKitOptions = (function () {
     }
 
     // Sampled K-only L* at 5% intervals, Japan Color 2001 Coated.
-    // Illustrates the two thresholds, not a profile-specific color conversion.
+    // Keep settings 5/6 on the legacy graph scales.
     var lightness = [100.0, 97.474, 94.5466, 91.4675, 88.2705, 84.9663, 81.561, 78.0469, 74.3949, 70.5821, 66.5931, 62.4525, 58.2016, 53.8771, 49.4485, 44.8361, 39.9678, 34.8284, 29.4975, 23.6366, 18.9675];
-    function threshold(q, dark) {
+    function legacyThreshold(q, dark) {
         if (dark) {
             if (q <= 50) return 0;
-            if (q >= 95) return 20;
-            return Math.pow(q - 50, 3) / (700 * (95 - q));
+            return q >= 95 ? 20 : Math.pow(q - 50, 3) / (700 * (95 - q));
         }
         var i = Math.min(19, Math.floor(q / 5));
         var L = lightness[i] + (lightness[i+1] - lightness[i]) * (q / 5 - i);
@@ -5081,7 +5359,7 @@ var iwashiKitOptions = (function () {
         return 1 + 10.5 * t * t * (3 - 2 * t);
     }
 
-    function addCurve(panel, check, dark) {
+    function addLegacyCurve(panel, check, dark) {
         var row = panel.add("group");
         row.margins = [18, 1, 0, dark ? 4 : 10];
         var graph = row.add("statictext", undefined, "");
@@ -5089,8 +5367,9 @@ var iwashiKitOptions = (function () {
         graph.helpTip = check.helpTip;
         var w = 280, h = 43, points = [];
         var x, step, shade, ramp = [];
-        for (x = dark ? 140 : 28; x <= w; x++) {
-            var v = threshold(100 * x / w, dark);
+        var start = dark ? 140 : 28;
+        for (x = start; x <= w; x++) {
+            var v = legacyThreshold(100 * x / w, dark);
             if (v >= 20) {
                 points.push([x, 0]);
                 break;
@@ -5109,38 +5388,211 @@ var iwashiKitOptions = (function () {
         var grid = brush([0.88,0.88,0.88,1]);
         var fills = [brush([0.82,0.82,0.82,1]), brush(dark ? [0.99,0.79,0.61,1] : [0.63,0.87,0.81,1])];
         var edges = [pen([0.53,0.53,0.53,1]), pen(dark ? [0.72,0.29,0.04,1] : [0.03,0.46,0.38,1])];
-        var ends = [brush([0.74,0.74,0.74,1]), brush([0.96,0.65,0.42,1])];
+        var accent = dark ? [brush([0.74,0.74,0.74,1]), brush([0.96,0.65,0.42,1])] : null;
         for (step = 0; step < w; step += 2) {
             shade = 1 - 0.93 * step / (w - 2);
             ramp.push(brush([shade,shade,shade,1]));
         }
-        function trace() {
+        function trace(curve) {
             g.newPath();
-            g.moveTo(points[0][0],points[0][1]);
-            for (var i = 1; i < points.length; i++) g.lineTo(points[i][0],points[i][1]);
+            g.moveTo(curve[0][0],curve[0][1]);
+            for (var i = 1; i < curve.length; i++) g.lineTo(curve[i][0],curve[i][1]);
         }
         graph.onDraw = function () {
             var on = check.value ? 1 : 0;
             box(bg,0,0,w,h);
             box(grid,w/2,0,1,h);
-            trace();
+            trace(points);
             if (dark) g.lineTo(w,0);
             g.lineTo(w,h);
             g.lineTo(points[0][0],h);
             g.closePath();
             g.fillPath(fills[on]);
-            if (dark) box(ends[on],w * 0.95,0,w * 0.05,h);
-            trace();
+            if (dark) box(accent[on],w * 0.95,0,w * 0.05,h);
+            trace(points);
             g.strokePath(edges[on]);
             for (var i = 0; i < ramp.length; i++) box(ramp[i],i*2,h+2,2,7);
         };
         check.onClick = function () { graph.notify("onDraw"); };
     }
 
+    // All three diagrams use the same scale and the same reference profile.
+    // X = L* 100 to 10, Y = C* 0 to 12. The strips show direction only.
+    // Japan Color 2011 Coated. The AIP uses the active CMYK profile.
+    function legacyBoostSettings() {
+        return {
+            grayTone: {startL:95, minChroma:1, blackChroma:4.5},
+            darkColor: {startK:85, maxChroma:6.5, curveStrength:6, curveExponent:1.3},
+            rgbBlack: {lightnessTolerance:2.5, startChroma:6, blackChroma:8, maxChroma:10}
+        };
+    }
+
+    function addBoostGraph(panel, check, kind, settings, widerSettings) {
+        settings = settings || legacyBoostSettings();
+        var row = panel.add("group");
+        row.margins = [18,1,0,kind === 2 ? 4 : 10];
+        var graph = row.add("statictext", undefined, "");
+        graph.preferredSize = graph.minimumSize = graph.maximumSize = [280,52];
+        graph.helpTip = check.helpTip;
+        // Japan Color 2011 Coated, K0 to K100 in 5% steps.
+        var rampL=[100,96.822917,93.765318,90.834868,87.918198,84.885108,81.692708,
+            78.451288,75.168508,71.876532,68.451291,64.725798,60.833335,56.908703,
+            52.931988,48.871017,44.511336,39.394915,33.065259,25.822613,18.385418];
+        var k100=rampL[20], w=280, h=43, g=graph.graphics, ramp=[], i;
+        function x(l) { return (100-l)*w/90; }
+        function y(c) { return h-Math.min(12,Math.max(0,c))*h/12; }
+        var split=x(k100);
+        function buildCurve(config) {
+            var gray=config.grayTone, dark=config.darkColor, rgb=config.rgbBlack;
+            var points=[], i, L, depth, t;
+            if (kind === 0) {
+                // The additional color difference and residual CMY tests are not shown.
+                var start=Math.max(k100,gray.startL);
+                for (i=0; i<=240; ++i) {
+                    L=start-(start-10)*i/240;
+                    t=start>k100 ? (start-L)/(start-k100) : 0;
+                    points.push([x(L),y(start<=k100 ? 0 :
+                        gray.minChroma+(gray.blackChroma-gray.minChroma)*0.5*t*(1+t))]);
+                }
+            } else if (kind === 1) {
+                var k=dark.startK/5, j=Math.floor(k);
+                var from=rampL[j]+(rampL[j+1]-rampL[j])*(k-j);
+                for (i=0; i<=160; ++i) {
+                    L=from-(from-10)*i/160;
+                    depth=Math.max(0,(from-L)/(from-k100));
+                    points.push([x(L),y(dark.maxChroma*(1-Math.exp(-dark.curveStrength*Math.pow(depth,dark.curveExponent))))]);
+                }
+            } else {
+                // Schematic single arc through the chroma limit at K100. Keep the
+                // same shadow endpoint when the highlight tolerance changes.
+                var tol=rgb.lightnessTolerance, end=2.5*(1+Math.SQRT2), span=tol+end;
+                var first=tol===0 ? rgb.blackChroma : rgb.startChroma;
+                var range=rgb.maxChroma-first;
+                var ratio=range>0 ? (rgb.maxChroma-rgb.blackChroma)/range : 0;
+                var power=tol>0 && ratio>0 && ratio<1 ? Math.log(ratio)/Math.log(end/span) : 2;
+                var left=Math.min(100,k100+tol), right=k100-end;
+                for (i=0; i<=48; ++i) {
+                    L=left-(left-right)*i/48;
+                    t=Math.max(0,(L-right)/span);
+                    if (rgb.blackChroma===first) t=Math.min(1,Math.max(0,(L-right)/end));
+                    else if (rgb.blackChroma===rgb.maxChroma) t=Math.max(0,(L-k100)/tol);
+                    points.push([x(L),y(rgb.maxChroma-range*Math.pow(t,power))]);
+                }
+                points.push([x(10),y(rgb.maxChroma)]);
+            }
+            // Split only the fill, without a seam or a line across the white background.
+            var tail=[];
+            for (i=1; i<points.length; ++i) {
+                var a=points[i-1], b=points[i];
+                if (a[0]<split && b[0]>=split) {
+                    tail.push([split,a[1]+(b[1]-a[1])*(split-a[0])/(b[0]-a[0])]);
+                }
+                if (b[0]>split) tail.push(b);
+            }
+            return {points:points, tail:tail};
+        }
+        var normal=buildCurve(settings);
+        var wider=widerSettings ? buildCurve(widerSettings) : null;
+        var current=normal;
+        function brush(c) { return g.newBrush(g.BrushType.SOLID_COLOR,c); }
+        function pen(c) { return g.newPen(g.PenType.SOLID_COLOR,c,1.65); }
+        var bg=brush([1,1,1,1]), grid=brush([0.89,0.89,0.89,1]);
+        var deeper=[[0.37,0.75,0.66,1],[0.96,0.62,0.35,1],[0.68,0.55,0.92,1]];
+        var shades=[brush([0.70,0.70,0.70,1]),brush(deeper[kind])];
+        var colors=[[0.63,0.87,0.81,1],[0.99,0.79,0.61,1],[0.79,0.71,0.97,1]];
+        var lines=[[0.03,0.46,0.38,1],[0.72,0.29,0.04,1],[0.40,0.23,0.72,1]];
+        var fills=[brush([0.83,0.83,0.83,1]),brush(colors[kind])];
+        var edges=[pen([0.54,0.54,0.54,1]),pen(lines[kind])];
+        for (i=0; i<w; i+=2) {
+            var shade=1-0.93*i/(w-2);
+            ramp.push(brush([shade,shade,shade,1]));
+        }
+        function box(b,left,top,width,height) {
+            g.newPath(); g.rectPath(left,top,width,height); g.fillPath(b);
+        }
+        function trace(points) {
+            g.newPath();
+            g.moveTo(points[0][0],points[0][1]);
+            for (var j=1;j<points.length;++j) g.lineTo(points[j][0],points[j][1]);
+        }
+        graph.onDraw=function () {
+            var on=check.value?1:0, points=current.points, tail=current.tail;
+            box(bg,0,0,w,h+1);
+            box(grid,Math.round(x(50)),0,1,h);
+            trace(points);
+            g.lineTo(points[points.length-1][0],h);
+            g.lineTo(points[0][0],h);
+            g.closePath();
+            g.fillPath(fills[on]);
+            if (tail.length>1) {
+                g.newPath(); g.moveTo(split,h);
+                for (var n=0;n<tail.length;++n) g.lineTo(tail[n][0],tail[n][1]);
+                g.lineTo(tail[tail.length-1][0],h); g.closePath();
+                g.fillPath(shades[on]);
+            }
+            trace(points); g.strokePath(edges[on]);
+            for (var j=0;j<ramp.length;++j) box(ramp[j],2*j,h+2,2,7);
+        };
+        function redraw(useWider) {
+            current=useWider && wider ? wider : normal;
+            graph.helpTip=check.helpTip;
+            graph.notify("onDraw");
+        }
+        check.onClick=function () { redraw(false); };
+        return redraw;
+    }
+
+    // JSX defaults for a capable AIP. Sent with each request, never persisted.
+    var K_BOOST_SETTINGS = {
+        grayTone: {startL:95, minChroma:1, blackChroma:4.5},
+        darkColor: {startK:85, maxChroma:6.5, curveStrength:6, curveExponent:1.3},
+        rgbBlack: {lightnessTolerance:3, startChroma:6, blackChroma:8, maxChroma:10}
+    };
+    var WIDER_BLACK_SETTINGS = {
+        grayTone: K_BOOST_SETTINGS.grayTone,
+        darkColor: K_BOOST_SETTINGS.darkColor,
+        rgbBlack: {lightnessTolerance:5, startChroma:7, blackChroma:10, maxChroma:12}
+    };
+
+    function boostTip(key, settings) {
+        var gray=settings.grayTone, dark=settings.darkColor, rgb=settings.rgbBlack;
+        var values = [rgb.lightnessTolerance, rgb.startChroma, rgb.blackChroma, rgb.maxChroma,
+            dark.startK, Math.round(10*dark.maxChroma*(1-Math.exp(-dark.curveStrength)))/10,
+            gray.startL, gray.minChroma, gray.blackChroma];
+        return uiText(key).replace(/\{(\d+)\}/g, function (_, index) { return String(values[index]); });
+    }
+
+    function addBlackOptions(panel, parent, curves, configurable) {
+        parent.helpTip = boostTip('rgbBlackHelp', curves);
+        var wider = configurable ? WIDER_BLACK_SETTINGS : null;
+        var redraw = addBoostGraph(panel, parent, 2, curves, wider);
+        if (!wider) return function () { return curves; };
+
+        var row = panel.add('group');
+        row.margins = [18, 0, 0, 0];
+        var expand = row.add('checkbox', undefined, uiText('widerBlack'));
+        expand.value = false;
+        expand.enabled = parent.value;
+        expand.helpTip = uiText('widerBlackHelp');
+        function selected() {
+            return parent.value && expand.value ? wider : curves;
+        }
+        function update() {
+            expand.enabled = parent.value;
+            var active = selected();
+            parent.helpTip = boostTip('rgbBlackHelp', active);
+            redraw(active === wider);
+        }
+        parent.onClick = expand.onClick = update;
+        return selected;
+    }
+
     function showConvertOptionsDialog(readSwatches) {
         var dialogMinWidth = 360;
         var dlg = new Window('dialog', uiText('optionsTitle'));
-        var columnSpacing = dlg.spacing;
+        var modernBoost = IwashiKitGCRBridge.supportsRGBBlack();
+        var configurable = modernBoost && IwashiKitGCRBridge.supportsBoostSettings();
+        var columnSpacing = configurable ? 5 : dlg.spacing;
         dlg.orientation = 'row';
         dlg.alignChildren = ['left', 'top'];
         dlg.spacing = 0;
@@ -5153,8 +5605,8 @@ var iwashiKitOptions = (function () {
         leftColumn.spacing = columnSpacing;
 
         var optionPanelWidth = dialogMinWidth - 36;
-        var optionPanelMargins = [8, 18, 28, 14];
-        var optionCheckboxMargins = [8, 18, 8, 14];
+        var optionPanelMargins = configurable ? [8, 16, 28, 8] : [8, 18, 28, 14];
+        var optionCheckboxMargins = configurable ? [8, 16, 8, 8] : [8, 18, 8, 14];
         var optionDropdownWidth = 54;
         var satPanel = leftColumn.add('panel', undefined, uiText('saturationBoost'));
         satPanel.alignment = 'fill';
@@ -5191,14 +5643,25 @@ var iwashiKitOptions = (function () {
         boostPanel.preferredSize.width = optionPanelWidth;
         boostPanel.margins = optionCheckboxMargins;
         boostPanel.spacing = 2;
+        var curves = configurable ? K_BOOST_SETTINGS : legacyBoostSettings();
         var chkGray = boostPanel.add('checkbox', undefined, uiText('grayBoost'));
         chkGray.value = false;
-        chkGray.helpTip = uiText('grayBoostHelp');
-        addCurve(boostPanel, chkGray, false);
+        chkGray.helpTip = boostTip(modernBoost ? 'grayBoostHelp' : 'legacyGrayBoostHelp', curves);
+        if (modernBoost) addBoostGraph(boostPanel, chkGray, 0, curves);
+        else addLegacyCurve(boostPanel, chkGray, false);
+
         var chkDark = boostPanel.add('checkbox', undefined, uiText('darkBoost'));
         chkDark.value = false;
-        chkDark.helpTip = uiText('darkBoostHelp');
-        addCurve(boostPanel, chkDark, true);
+        chkDark.helpTip = boostTip(modernBoost ? 'darkBoostHelp' : 'legacyDarkBoostHelp', curves);
+        if (modernBoost) addBoostGraph(boostPanel, chkDark, 1, curves);
+        else addLegacyCurve(boostPanel, chkDark, true);
+
+        var chkRGBBlack = null, selectedCurves = null;
+        if (modernBoost) {
+            chkRGBBlack = boostPanel.add('checkbox', undefined, uiText('rgbBlack'));
+            chkRGBBlack.value = false;
+            selectedCurves = addBlackOptions(boostPanel, chkRGBBlack, curves, configurable);
+        }
 
         function updateEnabled() {
             setControlsEnabled(satToggleTargets, chkSatBoost.value);
@@ -5217,14 +5680,16 @@ var iwashiKitOptions = (function () {
         }
 
         var targetPanel = addOptionPanel('targetOptions');
-        var chkIgnoreSwatches = targetPanel.add('checkbox', undefined, uiText('ignoreSpecifiedSwatches'));
+        if (modernBoost) targetPanel.helpTip = uiText('targetOptionsHelp');
+        var chkIgnoreSwatches = targetPanel.add('checkbox', undefined, uiText(IwashiKitGCRBridge.supportsInkConversion() ? 'ignoreAllKinds' : 'ignoreSpecifiedSwatches'));
         chkIgnoreSwatches.alignment = ['left', 'center'];
         chkIgnoreSwatches.value = false;
-        chkIgnoreSwatches.helpTip = uiText('ignoreSpecifiedSwatchesHelp');
+        chkIgnoreSwatches.helpTip = uiText(IwashiKitGCRBridge.supportsInkConversion() ? 'inkSwatchHelp' : 'ignoreSpecifiedSwatchesHelp');
+        if (modernBoost) chkIgnoreSwatches.helpTip += "\n" + uiText('repeatSwatchHelp');
 
         var chkSkipGradients = targetPanel.add('checkbox', undefined, uiText('skipGradients'));
         chkSkipGradients.value = false;
-        chkSkipGradients.helpTip = uiText('skipGradientsHelp');
+        chkSkipGradients.helpTip = uiText(modernBoost ? 'skipGradientsHelp' : 'legacySkipGradientsHelp');
 
         var postPanel = addOptionPanel('postOptions');
         var extended = IwashiKitGCRBridge.supportsOutputOptions();
@@ -5284,18 +5749,6 @@ var iwashiKitOptions = (function () {
         chkAvoidAutoBlackOverprint.value = false;
         chkAvoidAutoBlackOverprint.helpTip = uiText('avoidAutoBlackOverprintHelp');
 
-        var skippedObjectsOptionGroup = postPanel.add('group');
-        skippedObjectsOptionGroup.orientation = 'row';
-        skippedObjectsOptionGroup.alignment = 'fill';
-        skippedObjectsOptionGroup.alignChildren = ['left', 'center'];
-        skippedObjectsOptionGroup.preferredSize.width = optionPanelWidth - 32;
-        skippedObjectsOptionGroup.margins = 0;
-        skippedObjectsOptionGroup.helpTip = uiText('selectSkippedObjectsHelp');
-        var chkSelectSkippedObjects = skippedObjectsOptionGroup.add('checkbox', undefined, uiText('selectSkippedObjects'));
-        chkSelectSkippedObjects.alignment = ['left', 'center'];
-        chkSelectSkippedObjects.value = true;
-        chkSelectSkippedObjects.helpTip = uiText('selectSkippedObjectsHelp');
-
         // ボタン
         var credit = leftColumn.add('statictext', undefined, 'Powered by IwashiKit');
         credit.alignment = 'center';
@@ -5313,12 +5766,12 @@ var iwashiKitOptions = (function () {
             ok: false,
             enableSaturationBoost: false,
             saturationBoostPct: 10,
+            rgbBlack: false,
             grayBoost: false,
             darkBoost: false,
             step: 0,
             skipGradients: false,
             avoidAutoBlackOverprint: false,
-            selectSkippedObjects: true,
             ignoredSwatches: []
         };
 
@@ -5387,8 +5840,11 @@ var iwashiKitOptions = (function () {
         result.ok = true;
         result.enableSaturationBoost = chkSatBoost.value;
         result.saturationBoostPct = readDropdownInt(ddSat, result.saturationBoostPct);
+        result.rgbBlack = chkRGBBlack ? chkRGBBlack.value : false;
         result.grayBoost = chkGray.value;
         result.darkBoost = chkDark.value;
+        if (configurable && (result.grayBoost || result.darkBoost || result.rgbBlack))
+            result.kBoostSettings = selectedCurves();
         result.step = chkStep.value ? readDropdownInt(ddStep, 5) : 0;
         if (extended) {
             result.fitLow = chkFit.value ? readDropdownInt(ddLow, 0) : 0;
@@ -5397,7 +5853,6 @@ var iwashiKitOptions = (function () {
         }
         result.skipGradients = chkSkipGradients.value;
         result.avoidAutoBlackOverprint = chkAvoidAutoBlackOverprint.value;
-        result.selectSkippedObjects = chkSelectSkippedObjects.value;
         if (chkIgnoreSwatches.value && swatchCatalog) {
             for (var si = 0; si < swatchCatalog.entries.length; si++) {
                 var swatch = swatchCatalog.entries[si];
@@ -5430,7 +5885,7 @@ var iwashiKitOptions = (function () {
         });
     }
 
-    function addSkippedDetails(panel, result) {
+    function addSkippedDetails(panel, result, compact) {
         var lines = [], total = 0;
         function add(label, count) {
             lines.push(label + '  ' + formatCount(count, 'skippedCountUnit'));
@@ -5448,21 +5903,77 @@ var iwashiKitOptions = (function () {
             detail = result.paintDetails[i];
             add(paintLabel(detail.key), detail.count);
         }
-        if (lines.length > 6) {
+        if (lines.length > (compact ? 3 : 6)) {
             var list = panel.add('listbox', undefined, lines);
-            list.preferredSize = [420, 145];
+            list.preferredSize = [420, compact ? 80 : 145];
         } else {
             for (i = 0; i < lines.length; i++) panel.add('statictext', undefined, lines[i]);
         }
         if (total > result.skippedObjects) panel.add('statictext', undefined, uiText('multipleReasons'));
     }
 
-    function showCompletionDialog(result, options, elapsedSeconds) {
-        var dlg = new Window('dialog', uiText('completionTitle'));
+    function addExpansionDetails(dlg, summary) {
+        if (!summary) {
+            dlg.add('statictext', undefined, uiText('expansionUnavailable'));
+            return;
+        }
+        var title = uiText('expansionTitle');
+        if (summary.affected || !summary.incomplete)
+            title += '  ' + formatCount(summary.affected, 'selectedObjectsUnit');
+        if (!summary.affected && !summary.incomplete) {
+            dlg.add('statictext', undefined, title);
+            return;
+        }
+        var panel = dlg.add('panel', undefined, title);
+        panel.alignChildren = 'left';
+        panel.spacing = 4;
+        var lines = [], total = 0;
+        var kinds = {gradient:'swatchGradient', global:'swatchGlobal', spot:'swatchSpot', registration:'swatchRegistration'};
+        for (var i = 0; i < summary.details.length; i++) {
+            var detail = summary.details[i], parts = detail.key.split('.');
+            var prefix = parts[0] === 'art' ? '' :
+                uiText(parts[0] === 'blend' ? 'expansionBlend' : 'expansionSymbol') + '  ';
+            var kind = parts[1];
+            var label = kinds[kind] ? uiFormat('expansionSwatch', {kind:uiText(kinds[kind])}) :
+                (kind === 'mesh' ? uiText('MeshItem') : paintLabel(kind + '.gradient'));
+            lines.push(prefix + label + '  ' + formatCount(detail.count, 'selectedObjectsUnit'));
+            total += detail.count;
+        }
+        if (lines.length > 4) {
+            var list = panel.add('listbox', undefined, lines);
+            list.preferredSize = [455, 98];
+        } else {
+            for (i = 0; i < lines.length; i++) panel.add('statictext', undefined, lines[i]);
+        }
+        if (total > summary.affected) panel.add('statictext', undefined, uiText('expansionOverlap'));
+        if (summary.incomplete) panel.add('statictext', undefined, uiText('expansionIncomplete') + '  ' +
+            formatCount(summary.incomplete, 'selectedObjectsUnit'));
+        setControlBold(panel.add('statictext', undefined, uiText(IwashiKitGCRBridge.supportsInkConversion() ? 'selectiveExpansion' : 'expansionWarning')));
+    }
+
+    // ScriptUI can clip wrapped text inside a fixed multiline box. Let the
+    // host size each translated line using its own font and display scale.
+    function addReportLines(parent, message) {
+        var block = parent.add('group');
+        block.orientation = 'column';
+        block.alignChildren = 'left';
+        block.spacing = 3;
+        var lines = message.split(/\r\n|\r|\n/);
+        for (var i = 0; i < lines.length; i++) {
+            block.add('statictext', undefined, lines[i]);
+        }
+    }
+
+    function showCompletionDialog(result, options, elapsedSeconds, canRetry, retry, selectionFailed) {
+        var showExpansion = canRetry && !retry &&
+            (options.skipGradients || (options.ignoredSwatches && options.ignoredSwatches.length));
+        var compact = showExpansion && result.expansion &&
+            (result.expansion.affected || result.expansion.incomplete);
+        var dlg = new Window('dialog', uiText(retry ? 'retryTitle' : 'completionTitle'));
         dlg.orientation = 'column';
         dlg.alignChildren = 'fill';
         dlg.margins = [18, 16, 18, 14];
-        dlg.spacing = 12;
+        dlg.spacing = compact ? 7 : 12;
 
         var metrics = dlg.add('group');
         metrics.orientation = 'row';
@@ -5475,16 +5986,26 @@ var iwashiKitOptions = (function () {
             formatCount(result.selectedObjects, 'selectedObjectsUnit'));
         right.add('statictext', undefined, uiText('changedObjects') + '  ' +
             formatCount(result.changedObjects, 'selectedObjectsUnit'));
-        right.add('statictext', undefined, uiText('processingTime') + '  ' +
+        var hasKOnlyCount = typeof result.kOnlyObjects === 'number';
+        if (hasKOnlyCount) {
+            var kOnly = right.add('statictext', undefined, uiText('kOnlyObjects') + '  ' +
+                formatCount(result.kOnlyObjects, 'selectedObjectsUnit'));
+            kOnly.helpTip = uiText('kOnlyHelp');
+        }
+        if (result.processInkObjects > 0)
+            right.add('statictext', undefined, uiText('processInkObjects') + '  ' +
+                formatCount(result.processInkObjects, 'selectedObjectsUnit'));
+        var timeColumn = hasKOnlyCount && !result.ignoredObjects ? left : right;
+        timeColumn.add('statictext', undefined, uiText('processingTime') + '  ' +
             elapsedSeconds.toFixed(3) + ' ' + uiText('secondsUnit'));
         if (result.ignoredObjects > 0) {
             left.add('statictext', undefined, uiText('ignoredObjects') + '  ' +
-                formatCount(result.ignoredObjects, 'selectedObjectsUnit'));
+                formatCount(result.ignoredObjects, 'selectedObjectsUnit')).helpTip = uiText('inkCountHelp');
         }
         if (result.ignoredSwatches.length > 0) {
             var ignored = dlg.add('panel', undefined, uiText('ignoredSwatchesResult'));
             createSwatchList(ignored, result.ignoredSwatches, 350,
-                Math.min(6, result.ignoredSwatches.length) * 22 + 8, false, false);
+                Math.min(compact ? 2 : 6, result.ignoredSwatches.length) * 22 + 8, false, false);
         }
         if (result.issues.length > 0) {
             var errors = dlg.add('panel', undefined, uiText('issues'));
@@ -5498,28 +6019,39 @@ var iwashiKitOptions = (function () {
             var skipped = dlg.add('panel', undefined, uiText('skippedCount') + '  ' +
                 formatCount(result.skippedObjects, 'skippedCountUnit'));
             skipped.alignChildren = 'left';
-            addSkippedDetails(skipped, result);
-            if (options.selectSkippedObjects && result.selectedSkippedObjects < result.skippedObjects) {
-                var selectionLine = skipped.add('statictext', undefined, uiFormat('skippedObjectsPartiallySelected', {
+            if (compact) skipped.spacing = 4;
+            addSkippedDetails(skipped, result, compact);
+            if (selectionFailed) {
+                skipped.add('statictext', undefined, uiText('retrySelectionError'));
+            } else if (result.selectedSkippedObjects < result.skippedObjects) {
+                addReportLines(skipped, uiFormat('skippedObjectsPartiallySelected', {
                     selected: result.selectedSkippedObjects, total: result.skippedObjects
-                }), { multiline: true });
-                selectionLine.preferredSize.width = 345;
-            } else if (options.selectSkippedObjects) {
+                }));
+            } else {
                 var selected = skipped.add('statictext', undefined,
-                    uiText(result.paintDetails.length ? 'selectedWithPaint' : 'skippedObjectsSelected'));
+                    uiText(canRetry || retry || result.paintDetails.length ? 'selectedWithPaint' : 'skippedObjectsSelected'));
                 setControlBold(selected);
             }
         }
         if (result.overprintAdjustedPaints > 0) {
             var notice = dlg.add('panel');
-            var text = notice.add('statictext', undefined, uiText('autoBlackOverprintNotice'), { multiline: true });
-            text.preferredSize.width = 345;
-            text.preferredSize.height = 54;
+            addReportLines(notice, uiText('autoBlackOverprintNotice'));
+        }
+        if (canRetry) {
+            if (showExpansion) addExpansionDetails(dlg, result.expansion);
+            addReportLines(dlg, uiText(IwashiKitGCRBridge.supportsDeferral() ? 'deferredRetryNote' : 'retryNote'));
         }
         var buttons = dlg.add('group');
         buttons.alignment = 'right';
-        buttons.add('button', undefined, 'OK', { name: 'ok' });
+        var requested = false;
+        if (canRetry) {
+            var expand = buttons.add('button', undefined, uiText('retryButton'));
+            expand.onClick = function () { requested = true; dlg.close(); };
+        }
+        var closeLabel = result.skippedObjects > 0 ? uiText('selectAndExit') : 'OK';
+        dlg.defaultElement = buttons.add('button', undefined, closeLabel, { name: 'ok' });
         dlg.show();
+        return requested;
     }
 
     function restoreSelection(doc, items) {
@@ -5538,41 +6070,359 @@ var iwashiKitOptions = (function () {
         }
     }
 
-    function apply(doc, options) {
-        var start = new Date().getTime();
+    // Each pass expands only the unsupported attribute. In particular, do
+    // not flatten a gradient fill when outlining a pattern stroke.
+    function expansionMask(item, state) {
+        if (!IwashiKitGCRBridge.supportsInkConversion()) return 7;
+        if (/^(SymbolItem|PluginItem|RadialRepeat(Item)?|GridRepeat(Item)?|Symmetry(Repeat)?(Item)?|MirrorRepeat(Item)?)$/.test(item.typename) ||
+            /[:;][BS]/.test(state)) return 1;
+        var mask = 0;
+        if (/[:;][FG]/.test(state)) mask |= 2;
+        if (/[:;][PT]/.test(state)) mask |= 4;
+        if (item.typename === 'TextFrame') mask |= 1;
+        if (!mask) selectionError();
+        return mask;
+    }
+
+    function expandSelectedArtwork(mask) {
+        var name = 'GCR' + new Date().getTime() + '_' + Math.floor(Math.random() * 1000000);
+        var dir = new Folder(Folder.temp.fsName + '/' + name);
+        if (dir.exists || !dir.create()) throw Error(uiText('retryFileError'));
+        var file = new File(dir.fsName + '/expand.aia');
+        var loaded = false, opened = false;
+        try {
+            var hex = '';
+            for (var i = 0; i < name.length; i++) hex += name.charCodeAt(i).toString(16);
+            var action = [
+                '/version 3', '/name [ ' + name.length + ' ' + hex + ' ]',
+                '/isOpen 0', '/actionCount 1', '/action-1 {',
+                '/name [ 6 457870616e64 ]', '/keyIndex 0', '/colorIndex 0',
+                '/isOpen 0', '/eventCount 1', '/event-1 {',
+                '/useRulersIn1stQuadrant 0', '/internalName (ai_plugin_expand)',
+                '/localizedName [ 6 457870616e64 ]', '/isOpen 0', '/isOn 1',
+                '/hasDialog 1', '/showDialog 0', '/parameterCount 5'
+            ];
+            // Object, fill, stroke, gradient to mesh, gradient steps.
+            var keys = [1868720756, 1718185068, 1937011307, 1936553064, 1937007984];
+            for (i = 0; i < keys.length; i++) {
+                action.push('/parameter-' + (i + 1) + ' { /key ' + keys[i] +
+                    ' /showInPalette 4294967295 /type ' +
+                    (i === 4 ? '(integer) /value 255' : '(boolean) /value ' + (i < 3 && (mask & (1 << i)) ? 1 : 0)) + ' }');
+            }
+            action.push('}', '}');
+            if (!file.open('w')) throw Error(uiText('retryFileError'));
+            opened = true;
+            if (!file.write(action.join('\n') + '\n') || !file.close()) throw Error(uiText('retryFileError'));
+            opened = false;
+            app.loadAction(file);
+            loaded = true;
+            app.doScript('Expand', name, false);
+        } finally {
+            try {
+                if (loaded) app.unloadAction(name, '');
+            } finally {
+                if (opened) file.close();
+                if (file.exists) file.remove();
+                dir.remove();
+            }
+        }
+    }
+
+    // The AIP consumes its swatch catalog on each apply. Refresh before editing.
+    function retrySettings(options) {
+        var ignored = options.ignoredSwatches;
+        if (!ignored || !ignored.length) return options;
+        var catalog = IwashiKitGCRBridge.listIgnoredSwatches();
+        if (catalog.failures) throw Error(uiText('swatchCatalogChanged'));
+        // Catalog IDs change after apply. Only a unique match of kind and
+        // exact name may replace a previously selected swatch.
+        var byName = {}, i, entry, id;
+        for (i = 0; i < catalog.entries.length; i++) {
+            entry = catalog.entries[i];
+            id = '#' + entry.kind + ':' + entry.name;
+            byName[id] = byName.hasOwnProperty(id) ? null : entry;
+        }
+        var copy = {};
+        for (var key in options) if (options.hasOwnProperty(key)) copy[key] = options[key];
+        copy.ignoredSwatches = [];
+        for (i = 0; i < ignored.length; i++) {
+            entry = ignored[i];
+            var match = byName['#' + entry.kind + ':' + entry.name];
+            if (!match) throw Error(uiText('swatchCatalogChanged'));
+            copy.ignoredSwatches.push(match);
+        }
+        return copy;
+    }
+
+    function selectionIDs(items) {
+        var ids = [];
+        for (var i = 0; items && i < items.length; i++) {
+            if (!items[i].uuid) return '';
+            ids.push(items[i].uuid);
+        }
+        return ids.sort().join(',');
+    }
+
+    // Illustrator may expose a selected blend as a path inside its internal
+    // group after redraw. Only accept a one-to-one match to the original IDs.
+    function matchesSelection(selected, items, ids) {
+        if (!selected || selected.length !== items.length) return false;
+        if (selectionIDs(selected) === ids) return true;
+        var plugins = {}, owners = [];
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].typename === 'PluginItem') plugins['#' + items[i].uuid] = true;
+        }
+        for (i = 0; i < selected.length; i++) {
+            var item = selected[i];
+            if (item.typename === 'PathItem') {
+                var group = item.parent;
+                var owner = group && group.typename === 'GroupItem' && group.parent;
+                if (owner && owner.typename === 'PluginItem' && plugins['#' + owner.uuid] && owner.selected)
+                    item = owner;
+            }
+            owners.push(item);
+        }
+        return selectionIDs(owners) === ids;
+    }
+
+    // A redraw can drop nested selections. Re-select only when needed and
+    // reject a parent group substituted for the intended art (GCR-20261219-04).
+    function ensureSelection(doc, items, ids) {
+        if (!ids || app.activeDocument !== doc) return false;
+        if (matchesSelection(doc.selection, items, ids)) return true;
+        restoreSelection(doc, items);
+        if (matchesSelection(doc.selection, items, ids)) return true;
+        restoreSelection(doc, []);
+        app.redraw();
+        return false;
+    }
+
+    function hasExpansionTarget(result) {
+        if (!result.expansionProbe) return true; // Older AIPs support one manual pass.
+        if (result.hasExpansionTargets !== undefined) return result.hasExpansionTargets;
+        var i;
+        for (i = 0; i < result.unsupportedTypes.length; i++)
+            if (/^(BlendItem|SymbolItem)$/.test(result.unsupportedTypes[i].key)) return true;
+        for (i = 0; i < result.paintDetails.length; i++)
+            if (/^(fill|stroke|appearance|content|textFill|textStroke)\.(pattern|gradient)$/.test(result.paintDetails[i].key)) return true;
+        return false;
+    }
+
+    function selectionError() { throw Error(uiText('retrySelectionError')); }
+
+    function currentItem(doc, id, known, scope) {
+        // Repeat objects expose uuid but getPageItemFromUuid throws on 31.0.1.
+        // Only use references still matching a previously verified UUID.
+        if (known) {
+            try { if (String(known.uuid) === id) return known; } catch (stale) {}
+        }
+        try {
+            var item = doc.getPageItemFromUuid(id);
+            if (item && String(item.uuid) === id) return item;
+        } catch (unsupported) {}
+        // A symbol may have exposed a group containing a repeat. Index only
+        // the selected group subtrees, once per pass, before changing selection.
+        if (scope && !scope.index) {
+            scope.index = {};
+            var stack = scope.roots.slice(0);
+            while (stack.length) {
+                var group = stack.pop();
+                if (group.typename !== 'GroupItem') continue;
+                // Illustrator 31 omits repeats from GroupItem.pageItems.
+                var lists = [group.radialRepeatItems, group.gridRepeatItems,
+                             group.symmetryRepeatItems, group.groupItems];
+                for (var l = 0; l < lists.length; l++) {
+                    var children = lists[l];
+                    for (var i = 0, n = children ? children.length : 0; i < n; ++i) {
+                        var child = children[i];
+                        scope.index['#' + child.uuid] = child;
+                        if (child.typename === 'GroupItem') stack.push(child);
+                    }
+                }
+            }
+        }
+        if (scope && scope.index['#' + id]) return scope.index['#' + id];
+        selectionError();
+    }
+
+    function inTree(item, ids) {
+        for (var p = item; p && p.typename !== 'Layer' && p.typename !== 'Document'; p = p.parent) {
+            if (p.uuid && ids['#' + p.uuid]) return true;
+        }
+        return false;
+    }
+
+    // A redraw here can drop a direct selection inside an expanded group.
+    // Verify the exact subset before allowing the next destructive action.
+    function selectExact(doc, items) {
+        var ids = selectionIDs(items);
+        if (app.activeDocument !== doc || !ids) selectionError();
+        if (matchesSelection(doc.selection, items, ids)) return;
+        doc.selection = null;
+        for (var i = 0; i < items.length; i++) items[i].selected = true;
+        if (!matchesSelection(doc.selection, items, ids)) selectionError();
+    }
+
+    function expandForRetry(doc, options, roots, probe, reportOnly) {
+        if (!probe) {
+            expandSelectedArtwork(7);
+            app.redraw();
+            if (app.activeDocument !== doc || !doc.selection || !doc.selection.length)
+                throw Error(uiText('retryEmpty'));
+            return true;
+        }
+
+        var seen = {}, previous = {}, saved = {}, references = {}, pass, i;
+        // Scan only the output of the last action. Keep completed siblings and
+        // enclosing groups by UUID, never by stale DOM references across Expand.
+        for (pass = 0; pass < 10; pass++) {
+            if (app.activeDocument !== doc || !selectionIDs(roots)) selectionError();
+            var plan = IwashiKitGCRBridge.inspectExpansion(options, currentLocaleCode());
+            if (!plan.length) break;
+            var scope = { roots: roots }, state = [], selected = {}, candidates = {}, next = {}, items = [], todo = [];
+            for (i = 0; i < roots.length; i++) selected['#' + roots[i].uuid] = roots[i];
+            for (i = 0; i < plan.length; i++) {
+                var row = plan[i], key = '#' + row.id;
+                state.push(row.state);
+                next[key] = row.state;
+                if (previous[key] === row.state) continue;
+                var item = currentItem(doc, row.id, selected[key], scope);
+                if (!inTree(item, selected)) selectionError();
+                candidates[key] = true;
+                items.push(item);
+            }
+            // Illustrator may assign fresh UUIDs even when nothing changed.
+            var signature = '#' + state.sort().join('|');
+            if (seen[signature] || !items.length) break;
+            seen[signature] = true;
+            previous = next;
+            for (i = 0; i < items.length; i++)
+                if (!inTree(items[i].parent, candidates)) todo.push(items[i]);
+            for (i = 0; i < roots.length; i++) {
+                var id = String(roots[i].uuid);
+                if (!candidates['#' + id]) {
+                    saved['#' + id] = id;
+                    references['#' + id] = roots[i];
+                    // Original skipped owners that did not need Expand must
+                    // remain in the report and selection, never in the color pass.
+                    if (!pass) reportOnly.push(id);
+                }
+            }
+            // Mixed selections require independent actions. Only siblings at
+            // the same depth are batched. Never feed a result into a later
+            // batch until it has been inspected again by the plug-in.
+            var batches = {}, masks = [], outputs = [], mask, b;
+            for (i = 0; i < todo.length; i++) {
+                var uuid = String(todo[i].uuid);
+                mask = expansionMask(todo[i], next['#' + uuid]);
+                if (!batches[mask]) { batches[mask] = []; masks.push(mask); }
+                batches[mask].push({ id: uuid, item: todo[i] });
+            }
+            for (b = 0; b < masks.length; b++) {
+                var batch = batches[masks[b]], targets = [];
+                for (i = 0; i < batch.length; i++)
+                    targets.push(currentItem(doc, batch[i].id, batch[i].item));
+                selectExact(doc, targets);
+                expandSelectedArtwork(masks[b]);
+                if (app.activeDocument !== doc || !doc.selection || !doc.selection.length)
+                    throw Error(uiText('retryEmpty'));
+                var resultItems = doc.selection;
+                for (i = 0; i < resultItems.length; i++)
+                    outputs.push({ id: String(resultItems[i].uuid), item: resultItems[i] });
+            }
+            roots = [];
+            for (i = 0; i < outputs.length; i++)
+                roots.push(currentItem(doc, outputs[i].id, outputs[i].item));
+            if (masks.length > 1) selectExact(doc, roots);
+        }
+        if (!pass) return false;
+
+        // Retain the outermost surviving owners exactly once. A parent group
+        // can already contain the output of several nested expansions.
+        var all = [], combined = [];
+        for (i = 0; i < roots.length; i++) {
+            var lastID = String(roots[i].uuid);
+            saved['#' + lastID] = lastID;
+            references['#' + lastID] = roots[i];
+        }
+        for (var k in saved) if (saved.hasOwnProperty(k)) all.push(currentItem(doc, saved[k], references[k]));
+        for (i = 0; i < all.length; i++)
+            if (!inTree(all[i].parent, saved)) combined.push(all[i]);
+        selectExact(doc, combined);
+        // Flush DOM selection once. Otherwise the final SDK selection may still
+        // appear as the pre-conversion set until after the report is built.
+        app.redraw();
+        selectExact(doc, combined);
+        return true;
+    }
+
+    function apply(doc, options, retryStart, reportOnly) {
+        var retry = retryStart !== undefined;
+        var start = retry ? retryStart : new Date().getTime();
         var result;
         try {
-            result = IwashiKitGCRBridge.apply(options, currentLocaleCode());
+            // Synchronize pending DOM edits before the SDK changes selection.
+            if (!retry) app.redraw();
+            options.selectSkippedObjects = true;
+            result = IwashiKitGCRBridge.applyInteractive(options, currentLocaleCode(), reportOnly || []);
         } catch (error) {
             var key = {
                 noDocument: 'requireCMYK',
                 requiresCMYK: 'requireCMYK',
                 noSelection: 'requireSelection',
+                retrySelectionChanged: 'retrySelectionError',
                 swatchCatalogChanged: 'swatchCatalogChanged',
                 gcrConversion: 'gcrConversion',
                 apply: 'applyReverted',
                 rollback: 'rollbackFailed'
             }[error.code];
-            alert(key ? uiText(key) : uiText('applyFailed') + '\n' + error.message, 'IwashiKit GCR');
+            var message = key ? uiText(key) : uiText('applyFailed') + '\n' + error.message;
+            alert((retry ? uiText('retryApplyError') + '\n' : '') + message, 'IwashiKit GCR');
             return;
         }
-        if (!result.documentRedrawn) app.redraw();
+        if (!result.documentRedrawn && !result.selectedSkippedObjects) app.redraw();
         var elapsed = (new Date().getTime() - start) / 1000;
-        var finalSelection = null;
-        if (options.selectSkippedObjects) {
-            try {
-                if (result.selectedSkippedObjects === 0) {
-                    finalSelection = [];
-                } else {
-                    var selected = doc.selection;
-                    if (selected && selected.length > 0) finalSelection = selected.slice(0);
-                }
-            } catch (error) { }
+        var finalSelection = [], ids = '';
+        if (result.selectedSkippedObjects > 0) {
+            var selected = doc.selection;
+            if (selected && selected.length === result.selectedSkippedObjects) {
+                finalSelection = selected.slice(0);
+                ids = selectionIDs(finalSelection);
+            }
         }
-        showCompletionDialog(result, options, elapsed);
-        // Illustrator can clear the SDK selection when the completion dialog closes.
-        if (finalSelection) restoreSelection(doc, finalSelection);
+        // The SDK reports its own redraw, but Illustrator can still display
+        // the original selection behind a modal ScriptUI dialog.
+        var selectionFailed = false;
+        if (result.selectedSkippedObjects > 0) {
+            app.redraw();
+            selectionFailed = !ensureSelection(doc, finalSelection, ids);
+        }
+        var canRetry = !retry && !!ids && !selectionFailed && result.selectedSkippedObjects === result.skippedObjects && hasExpansionTarget(result);
+        var requested = showCompletionDialog(result, options, elapsed, canRetry, retry, selectionFailed);
+        if (selectionFailed) return;
+        var started = new Date().getTime(), next, retained = [];
+        try {
+            if (app.activeDocument !== doc) throw Error(uiText('retrySelectionError'));
+            if (!result.selectedSkippedObjects) {
+                if (doc.selection && doc.selection.length) restoreSelection(doc, []);
+                return;
+            }
+            if (!ensureSelection(doc, finalSelection, ids)) throw Error(uiText('retrySelectionError'));
+            if (!requested || !canRetry) return;
+            next = retrySettings(options);
+        } catch (error) {
+            alert(error.message, 'IwashiKit GCR');
+            return;
+        }
+        try {
+            if (!expandForRetry(doc, next, finalSelection, result.expansionProbe, retained)) return;
+        } catch (error) {
+            alert(uiText('retryFailed') + '\n' + error.message, 'IwashiKit GCR');
+            return;
+        }
+        apply(doc, next, started, retained);
     }
+
     return { show: showConvertOptionsDialog, apply: apply };
 }());
 
