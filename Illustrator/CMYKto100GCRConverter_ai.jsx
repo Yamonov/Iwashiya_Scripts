@@ -4,7 +4,7 @@
 SCRIPTMETA-BEGIN
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
 Meta-Default-language=ja
-Version=3.1.2
+Version=3.1.3
 Meta-URL=https://github.com/Yamonov/Iwashiya_Scripts/tree/main/Illustrator
 Name=色を変えずにCMYK値を調整
 Name[en]=Optimize CMYK Color Separations
@@ -16,7 +16,7 @@ Edit-Password-SHA256=oS5aCLoTCKedGLZN:3d8282cb048f8c02d5bf1dca0493471b70fda75c2a
 Description-BEGIN
 [ja]
 ・IwashiKit 1.0.0 以上で対応するGCR機能が利用できる場合は、変換オプションを先に表示し、対象の収集から書き戻しまでをプラグインで行います。旧版のIwashiKitがある場合は、未インストール時と同じく旧JSXで動作します。
-・プラグイン使用時は未適用オブジェクトを自動で選択します。初回の結果画面から「分割して再実行」で、必要な箇所を分割・拡張して同じ設定で再変換できます。対応版ではパターン線などを必要に応じて自動で追加分割し、最後に一度だけ再変換します。
+・プラグイン使用時は未適用オブジェクトを自動で選択します。初回の結果画面から「分割して再実行」で、必要な箇所を分割・拡張して同じ設定で再変換できます。対応版ではパターン線などを必要に応じて自動で追加分割し、最後に一度だけ再変換します。親グループの表示範囲が変わる場合は、アピアランスを分割するか確認します。
 ・IwashiKit 1.0.1 以上では、パスや複合パスの複数の塗り・線を変換できます。グループ、テキスト、メッシュを全体選択すると、アピアランスに追加した塗り・線も変換します。
 ・ラジアル、グリッド、ミラーのリピートは、全体を選択すると分割せずに繰り返し元の色を変換します。無視するスウォッチは繰り返し元のオブジェクトごとに判定し、件数はコピー数にかかわらずリピート全体で1件と数えます（IwashiKit 1.0.1 以上）。
 ・IwashiKit 1.0.1 以上ではフリーグラデーションのポイントとラインにも対応します。「グラデーション（メッシュ含む）を変換しない」をオンにすると、これらの色と通常のグラデーション、メッシュの頂点色を維持し、同じオブジェクトの単色の塗り・線は変換します。
@@ -43,7 +43,7 @@ Description-BEGIN
 
 [en]
 - With IwashiKit 1.0.0 or later and compatible GCR support, conversion options open first and the plug-in handles the selection and conversion. Older versions use the same standalone JSX as when no plug-in is installed.
-- The plug-in automatically selects skipped objects. In the first results dialog, choose "Expand and Run Again" to expand eligible objects. Compatible versions automatically expand nested artwork such as pattern strokes as needed, then convert once with the same settings.
+- The plug-in automatically selects skipped objects. In the first results dialog, choose "Expand and Run Again" to expand eligible objects. Compatible versions automatically expand nested artwork such as pattern strokes as needed, then convert once with the same settings. If expansion changes a parent group’s visible bounds, you can review the group before expanding its appearance.
 - IwashiKit 1.0.1 or later converts multiple fills and strokes on paths and compound paths. Select an entire group, text frame or mesh to include fills and strokes added in the Appearance panel.
 - With IwashiKit 1.0.1 or later, select an entire radial, grid or mirror repeat to convert its source colors without expanding it. Ignored swatches are checked for each source object. Each repeat counts as one object regardless of the number of copies.
 - IwashiKit 1.0.1 or later also converts freeform gradient points and lines. “Skip gradients (including meshes)” preserves these colors, regular gradients and mesh point colors while still converting solid fills and strokes on the same object.
@@ -4389,7 +4389,7 @@ function applyToSelection(items) {
     };
 }
 
-function validateActiveDocument() {
+function validateActiveDocument(host) {
     try {
         if (app.documents.length === 0) {
             alert(uiText('requireCMYK'));
@@ -4400,8 +4400,8 @@ function validateActiveDocument() {
             alert(uiText('requireCMYK'));
             return null;
         }
-        var selection = doc.selection;
-        if (!selection || selection.length === 0) {
+        host.available = IwashiKitGCRBridge.isAvailable();
+        if (!IwashiKitGCRBridge.hasInitialSelection(doc)) {
             alert(uiText('requireSelection'));
             return null;
         }
@@ -4824,7 +4824,10 @@ var IwashiKitGCRBridge = (function () {
             throw pluginError("messageFailed", String(error));
         }
         if (typeof response === "string" && response.indexOf("error:") === 0) {
-            throw pluginError(response.split(":")[1], response);
+            var parts = response.split(":");
+            var failure = pluginError(parts[1], response);
+            failure.detail = parts[2] || "";
+            throw failure;
         }
         if (typeof response !== "string" || response.indexOf("schemaVersion\t1\n") !== 0) {
             throw pluginError("invalidResponse", "Invalid IwashiKit GCR response");
@@ -4832,12 +4835,24 @@ var IwashiKitGCRBridge = (function () {
         return response.split("\n");
     }
 
-    var canDefer, canProcessInks;
+    var canDefer, canProcessInks, canStage, canGuard, managedUI, initialSelection;
     function capabilitiesV5() {
         var rows = request("getGCRCapabilitiesV5", "");
         canDefer = rows[3] === "interactiveExpansion\t1";
         canProcessInks = canDefer && rows[4] === "processInks\t1";
+        canStage = canProcessInks && rows[5] === "appearanceRetry\t1";
+        canGuard = canStage && rows[6] === "selectionGuard\t1";
+        managedUI = canGuard && rows[7] === "managedUI\t1\t8";
+        initialSelection = undefined;
+        if (managedUI && rows[8] === "selectionState\t1") initialSelection = true;
+        else if (managedUI && rows[8] === "selectionState\t0") initialSelection = false;
         return rows;
+    }
+
+    function hasInitialSelection(doc) {
+        if (initialSelection !== undefined) return initialSelection;
+        var selection = doc.selection;
+        return !!(selection && selection.length);
     }
 
     function supportsInkConversion() {
@@ -4865,6 +4880,7 @@ var IwashiKitGCRBridge = (function () {
     }
 
     function supportsOutputOptions() {
+        if (managedUI) return true;
         try {
             return request("getGCRCapabilitiesV6", "")[2] === "settingsVersion\t6";
         } catch (error) {
@@ -4873,6 +4889,7 @@ var IwashiKitGCRBridge = (function () {
     }
 
     function supportsBoostSettings() {
+        if (managedUI) return true;
         try {
             return request("getGCRCapabilitiesV8", "")[2] === "settingsVersion\t8";
         } catch (error) {
@@ -4911,6 +4928,7 @@ var IwashiKitGCRBridge = (function () {
     }
 
     function supportsRGBBlack() {
+        if (managedUI) return true;
         try {
             return request("getGCRCapabilitiesV7", "")[2] === "settingsVersion\t7";
         } catch (error) {
@@ -4988,15 +5006,23 @@ var IwashiKitGCRBridge = (function () {
         return selectionRequest(options, locale, false);
     }
 
-    function applyInteractive(options, locale, reportOnly) {
-        return selectionRequest(options, locale, false, supportsDeferral() ? reportOnly : null);
+    function captureSelection() {
+        if (!supportsDeferral() || !canGuard) return "";
+        var rows = request("captureGCRSelection", "");
+        var token = /^selectionToken\t([0-9a-fA-F-]+)$/.exec(rows[1]);
+        if (!token) throw pluginError("retrySelectionChanged", "Selection unavailable");
+        return token[1];
     }
 
-    function selectionRequest(options, locale, inspect, reportOnly) {
+    function applyInteractive(options, locale, reportOnly, token, fromDialog, swatchesByID) {
+        return selectionRequest(options, locale, false, supportsDeferral() ? reportOnly : null, token, fromDialog, swatchesByID);
+    }
+
+    function selectionRequest(options, locale, inspect, reportOnly, token, fromDialog, swatchesByID) {
         var ignored = options.ignoredSwatches || [];
         var version = "0";
         var ids = [];
-        var byID = {};
+        var byID = swatchesByID || {};
         var i;
         for (i = 0; i < ignored.length; i++) {
             var key = /^([1-9]\d*):([1-9]\d*)$/.exec(ignored[i].key);
@@ -5036,22 +5062,32 @@ var IwashiKitGCRBridge = (function () {
         var input = fields.join("\t");
 
         var prefix = (inspect || reportOnly) && supportsInkConversion() ? "inks\t" : "";
+        if (canStage && reportOnly && !reportOnly.length && !inspect) prefix = "staged\t" + prefix;
+        if (token) prefix = "checked\t" + token + "\t" + prefix;
+        var managed = !!(fromDialog && managedUI && token && reportOnly && !reportOnly.length);
+        if (managed) prefix = "managed\t" + prefix;
         if (inspect) return readExpansion(request("inspectGCRExpansion", prefix + input));
         var rows = reportOnly ? request("applyGCRInteractive", prefix + reportOnly.join(",") + "\t" + input)
                               : request("applyGCRSelection", input);
-        return readReport(rows, byID);
+        var result = readReport(rows, byID);
+        result.managed = managed;
+        return result;
     }
 
-    function retryInteractive(token, options) {
-        var ignored = options.ignoredSwatches || [], byID = {};
-        for (var i = 0; i < ignored.length; i++)
-            byID[ignored[i].key.split(":")[1]] = ignored[i];
-        return readReport(request("retryGCRInteractive", token), byID);
+    function retryInteractive(token, options, swatchesByID) {
+        // Dialog retries keep the original lookup. Standalone callers may omit it.
+        if (!swatchesByID) {
+            swatchesByID = {};
+            var ignored = options.ignoredSwatches || [];
+            for (var i = 0; i < ignored.length; i++)
+                swatchesByID[ignored[i].key.split(":")[1]] = ignored[i];
+        }
+        return readReport(request("retryGCRInteractive", token), swatchesByID);
     }
 
     function readReport(rows, byID) {
         var i;
-        var result = { issues: [], skipDetails: [], unsupportedTypes: [], paintDetails: [], ignoredSwatches: [], documentRedrawn: false };
+        var result = { blendModes: {}, issues: [], skipDetails: [], unsupportedTypes: [], paintDetails: [], ignoredSwatches: [], documentRedrawn: false };
         var expansion = { details: [] }, invalidExpansion = false, expansionKeys = {};
         var kOnlyCount;
         var counts = ["selectedObjects", "changedObjects", "ignoredObjects", "skippedObjects",
@@ -5085,6 +5121,22 @@ var IwashiKitGCRBridge = (function () {
                     invalidExpansion = true;
                 }
                 expansionKeys[name] = true;
+            } else if (name === "retryStop" && /^(limit|unchanged|exhausted)$/.test(row[1])) {
+                result.retryStop = row[1];
+            } else if (name.indexOf("manual.") === 0) {
+                // Optional metadata must never cause a completed retry to be repeated.
+                var detail = name.substring(7), data = result.manual || (result.manual = {});
+                if (row.length !== 2 || data[detail] !== undefined) data.invalid = true;
+                else if (detail === "name" && /^(%[0-9a-f]{2}){1,1024}$/i.test(row[1])) {
+                    try { data.name = decodeURIComponent(row[1]).replace(/[\x00-\x1f\x7f\u2028\u2029]/g, " "); }
+                    catch (badName) { data.invalid = true; }
+                } else if (/^(bounds|protected|unknown|partial|fill|stroke|mesh|gradient|global|spot|registration|path|compound|text|symbol|blend|plugin|other|patternFill|patternStroke|imageFill|imageStroke|patterns)$/.test(detail) &&
+                           /^[1-9]\d{0,9}$/.test(row[1])) data[detail] = Number(row[1]);
+                else data.invalid = true;
+            } else if (name === "appearanceCount" || name === "manualCount" || name === "priorSkipped" || name === "heldGroups") {
+                result[name] = readCount(row[1]);
+            } else if (name === "confirmToken" && /^[0-9a-fA-F-]+$/.test(row[1])) {
+                result.confirmToken = row[1];
             } else if (name === "retryToken" && row[1]) {
                 result.retryToken = row[1];
             } else if (name === "expansionBatch") {
@@ -5094,6 +5146,10 @@ var IwashiKitGCRBridge = (function () {
                 result.expansionProbe = row[1] === "1";
             } else if (name === "hasExpansionTargets") {
                 result.hasExpansionTargets = row[1] === "1";
+            } else if (/^blendMode\.([2-9]|1[0-5])$/.test(name)) {
+                // Optional SDK mode summaries. Never reject an otherwise valid conversion.
+                if (row.length === 2 && /^[1-9]\d{0,9}$/.test(row[1]) && Number(row[1]) <= 2147483647)
+                    result.blendModes[name.substring(10)] = Number(row[1]);
             } else if (name === "kOnlyObjects") {
                 // Optional on older AIPs. Never fail a completed conversion on a bad summary.
                 kOnlyCount = kOnlyCount === undefined && row.length === 2 && /^\d+$/.test(row[1])
@@ -5130,7 +5186,14 @@ var IwashiKitGCRBridge = (function () {
         return result;
     }
 
-    return { isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, applyInteractive: applyInteractive, retryInteractive: retryInteractive, apply: apply };
+    function confirmSelection(token) {
+        var rows = request("confirmGCRSelection", token);
+        var match = /^nextStep\t(expand|finish|redraw)$/.exec(rows[1]);
+        if (!match) throw pluginError("invalidResponse", "Invalid selection decision");
+        return match[1];
+    }
+
+    return { hasInitialSelection: hasInitialSelection, confirmSelection: confirmSelection, isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, captureSelection: captureSelection, applyInteractive: applyInteractive, retryInteractive: retryInteractive, apply: apply };
 }());
 
 var iwashiKitOptions = (function () {
@@ -5263,6 +5326,82 @@ var iwashiKitOptions = (function () {
         expansionOverlap: { ja: "同じ対象を複数の項目に数えています。", en: "Some objects appear in more than one category." },
         selectAndExit: { ja: "選択して終了", en: "Select and Exit" },
         retryTitle: { ja: "分割・拡張後の変換結果", en: "Conversion Results After Expansion" },
+        heldNote: {
+            ja: "親の外観を保つため、該当グループ全体を未変換にしています。",
+            en: "Groups with appearance attributes are held in full until expansion."
+        },
+        converting: { ja: "CMYK値を変換しています…", en: "Converting CMYK values…" },
+        expanding: { ja: "オブジェクトを分割・拡張して変換しています…", en: "Expanding and converting objects…" },
+        expandingAppearance: { ja: "アピアランスを分割して変換しています…", en: "Expanding appearance and converting colors…" },
+        appearanceButton: { ja: "アピアランスを分割して変換", en: "Expand Appearance and Convert" },
+        appearanceNote: {
+            ja: "通常の分割で表示範囲が変わるため、親グループを元に戻しました。\nアピアランスの分割が必要なグループ　%1件\n分割すると効果や文字の編集ができなくなる場合があります。\n該当するグループだけを同じ設定で変換します。",
+            en: "Expansion changed the visible bounds. The affected groups were restored.\nGroups requiring Expand Appearance  %1\nEffects and text may no longer be editable after expansion.\nOnly these groups will be converted with the same settings."
+        },
+        priorNote: {
+            ja: "前の段階で未適用のまま残った%1件も選択しています。",
+            en: "Previously skipped objects also selected  %1"
+        },
+        reportTypes: { ja: "種類", en: "Types" },
+        reportReasons: { ja: "停止理由", en: "Reasons for Stopping" },
+        reportStop: { ja: "停止理由と対処方法", en: "Reason and Next Steps" },
+        reportExpand: { ja: "分割・拡張について", en: "About Expansion" },
+        reportAppearance: { ja: "アピアランスの分割", en: "Expand Appearance" },
+        reportOverprint: { ja: "オーバープリント", en: "Overprint" },
+        blendWarning: {
+            ja: "色変化の大きい描画モードが使われています",
+            en: "These blending modes may cause large color shifts"
+        },
+        blendStages: {
+            ja: ["初回", "分割・拡張後", "アピアランス分割後"],
+            en: ["Initial", "After Expand", "After Expand Appearance"]
+        },
+        blendNames: {
+            ja: ["スクリーン", "オーバーレイ", "ソフトライト", "ハードライト", "覆い焼きカラー", "焼き込みカラー",
+                 "比較（暗）", "比較（明）", "差の絶対値", "除外", "色相", "彩度", "カラー", "輝度"],
+            en: ["Screen", "Overlay", "Soft Light", "Hard Light", "Color Dodge", "Color Burn",
+                 "Darken", "Lighten", "Difference", "Exclusion", "Hue", "Saturation", "Color", "Luminosity"]
+        },
+        "manual.selected": { ja: "未変換のグループを選択しました　%1件", en: "Unconverted groups selected  %1" },
+        "manual.details": { ja: "詳細…", en: "Details\u2026" },
+        "manual.title": { ja: "未変換グループの詳細", en: "Unconverted Group Details" },
+        "manual.owners": { ja: "分割対象の内訳（オブジェクト数）", en: "Expansion targets (objects)" },
+        "manual.paints": { ja: "パターンの使用箇所（オブジェクト数）", en: "Pattern usage (objects)" },
+        "manual.reasons": { ja: "自動処理を止めた主な理由（グループ数）", en: "Primary reason (groups)" },
+        "manual.more": { ja: "関連する項目（グループ数・重複あり）", en: "Related findings (groups, may overlap)" },
+        "manual.bounds": { ja: "親グループの表示範囲が変化", en: "Parent bounds changed" },
+        "manual.protected": { ja: "無視指定の対象を含む", en: "Contains excluded artwork" },
+        "manual.unknown": { ja: "外観や内部構造を確認できない", en: "Appearance or contents could not be verified" },
+        "manual.partial": { ja: "確認できない項目あり", en: "Incomplete inspection" },
+        "manual.fill": { ja: "無視指定のグラデーション塗り", en: "Excluded gradient fill" },
+        "manual.stroke": { ja: "無視指定のグラデーション線", en: "Excluded gradient stroke" },
+        "manual.mesh": { ja: "無視指定のメッシュ", en: "Excluded mesh" },
+        "manual.gradient": { ja: "グラデーションスウォッチ", en: "Gradient swatch" },
+        "manual.global": { ja: "グローバルカラー", en: "Global color" },
+        "manual.spot": { ja: "特色", en: "Spot color" },
+        "manual.registration": { ja: "レジストレーション", en: "Registration" },
+        "manual.path": { ja: "通常パス", en: "Paths" },
+        "manual.compound": { ja: "複合パス", en: "Compound paths" },
+        "manual.text": { ja: "テキスト", en: "Text" },
+        "manual.symbol": { ja: "シンボル", en: "Symbols" },
+        "manual.blend": { ja: "ブレンド", en: "Blends" },
+        "manual.plugin": { ja: "プラグインオブジェクト", en: "Plug-in objects" },
+        "manual.other": { ja: "その他", en: "Other" },
+        "manual.patternFill": { ja: "パターン塗り", en: "Pattern fills" },
+        "manual.patternStroke": { ja: "パターン線", en: "Pattern strokes" },
+        "manual.imageFill": { ja: "画像を含むパターン塗り", en: "Pattern fills containing raster images" },
+        "manual.imageStroke": { ja: "画像を含むパターン線", en: "Pattern strokes containing raster images" },
+        "manual.patterns": { ja: "パターンの種類", en: "Distinct patterns" },
+        "manual.name": { ja: "パターン名", en: "Pattern name" },
+        "manual.reverted": { ja: "分割すると親グループの表示範囲が変わるため、", en: "Expansion changed the parent group bounds." },
+        "manual.restored": { ja: "分割前の状態に戻しました。", en: "The affected groups were restored." },
+        "manual.image": { ja: "パターン内の画像部分はGCR変換できません。", en: "GCR cannot convert raster images inside patterns." },
+        "manual.keep": { ja: "無視設定を守るため、分割せずに残しました。", en: "Groups were left intact to respect exclusions." },
+        "manual.check": { ja: "分割前にアピアランスや内部構造を確認してください。", en: "Check appearance and contents before expanding." },
+        manualNote: {
+            ja: "手動確認が必要なグループ　%1件\n外観や無視設定を維持できるか確認できないため、\n未変換のまま選択しています。",
+            en: "Groups requiring manual review  %1\nTheir appearance or exclusions could not be verified.\nThese groups remain selected and unconverted."
+        },
         deferredRetryNote: {
             ja: "分割対象は塗り・線ともに未変換です。分割後に一度だけ変換します。\n「選択して終了」ではそのまま残します。\n分割すると文字はアウトラインになります。",
             en: "Pending fills and strokes are converted once after expansion.\nSelect and Exit leaves them unchanged.\nExpanding text converts it to outlines."
@@ -5275,9 +5414,47 @@ var iwashiKitOptions = (function () {
         retryFileError: { ja: "分割・拡張用の一時ファイルを作成できませんでした。", en: "Could not create the temporary Expand action." },
         retryFailed: { ja: "再変換を中止しました。分割・拡張の状態を確認してください。", en: "Conversion stopped. Check the state of the expanded artwork." },
         retryEmpty: { ja: "分割・拡張後の選択がありません。", en: "Nothing is selected after expansion." },
-        retryAppearance: { ja: "親グループのアピアランスに影響するため、分割を中止しました。", en: "Expansion stopped to preserve the parent group’s appearance." },
-        retryReverted: { ja: "分割・再変換を中止しました。初回変換の結果は維持されています。", en: "Expansion and retry stopped. The initial conversion has been preserved." },
-        retryRecovery: { ja: "分割前の状態への復元を確認できません。再実行せず、アートワークとヒストリーを確認してください。", en: "Could not verify recovery. Check the artwork and History panel before retrying." },
+        retryStopTitle: { ja: "分割・再変換を中止しました", en: "Expansion and retry stopped" },
+        retryAppearance: {
+            ja: "親グループの外観を保つため、分割を中止しました。\n親グループを選び、次の項目を確認してください。\nアピアランスパネル　塗り、線、効果\n透明パネル　不透明度、描画モード、描画の分離など",
+            en: "Expansion stopped to preserve the parent group’s appearance.\nSelect the parent group and check these settings.\nAppearance panel — fills, strokes and effects\nTransparency panel — opacity, blending mode and isolation"
+        },
+        retryBounds: {
+            ja: "分割すると親グループの表示範囲が変わるため、\n分割前の状態に戻しました。\n初回の変換結果は残っています。\n親グループの効果や線の太さを確認してください。",
+            en: "Expansion changed the visible bounds of the parent group.\nThe artwork was restored to its state before expansion.\nThe initial conversion was preserved.\nCheck the group’s effects and stroke widths."
+        },
+        retrySmall: {
+            ja: "親グループの幅または高さが0.01 pt以下です。\n親を含めずに子だけを安全に選択できません。",
+            en: "The parent group is at most 0.01 pt wide or tall.\nIts children cannot be safely selected on their own."
+        },
+        retrySpacer: {
+            ja: "子だけを選択するための一時パスによって、\n親グループの境界が変わりました。\n分割前の状態に戻しました。",
+            en: "A temporary path used to select the children changed\nthe bounds of the parent group.\nThe artwork was restored to its state before expansion."
+        },
+        retryOwner: {
+            ja: "一時パスが元の親グループ内に見つかりません。\n誤った削除を防ぐため、分割前の状態に戻しました。",
+            en: "The temporary path was no longer in the original group.\nTo prevent deleting the wrong path, the artwork was\nrestored to its state before expansion."
+        },
+        retryDocument: { ja: "初回変換時と異なるドキュメントが開かれています。\n元のドキュメントと選択範囲を確認してください。", en: "A different document is active.\nCheck the original document and its selection." },
+        retrySession: { ja: "初回変換の再処理情報が無効か、使用済みです。\n処理済みの色を確認してから対象を選び直してください。", en: "The retry request is no longer valid or has already been used.\nCheck converted colors before selecting the artwork again." },
+        selectionChanged: {
+            ja: "選択内容を確認できなかったため、変換を開始しませんでした。\n対象を選び直してから実行してください。",
+            en: "Conversion did not start because the selection could not be verified.\nSelect the objects again and retry."
+        },
+        treeChanged: {
+            ja: "対象の構成や編集状態を確認できなかったため、分割を中止しました。\n前の段階の変換結果は残っています。",
+            en: "Expansion stopped because the artwork could not be verified.\nThe previous conversion results have been preserved."
+        },
+        reviewTitle: { ja: "未変換グループの確認", en: "Review Unconverted Groups" },
+        retryMismatch: { ja: "選択範囲と分割対象の一致を確認できませんでした。\n未適用オブジェクトの選択状態を確認してください。", en: "The selection could not be matched to the expansion targets.\nCheck which unapplied objects are selected." },
+        retrySwatches: { ja: "無視するスウォッチを初回と同じ条件で特定できません。\nスウォッチの名前、種類、色を確認してください。", en: "The ignored swatches could not be matched reliably.\nCheck their names, types and colors." },
+        retryNoTarget: { ja: "現在の選択範囲に自動分割できる対象がありません。", en: "The current selection has no targets for automatic expansion." },
+        retryLimit: { ja: "自動分割が上限の10回に達しました。", en: "Automatic expansion reached the limit of 10 passes." },
+        retryUnchanged: { ja: "分割対象が同じ状態を繰り返したため、分割を終了しました。", en: "Expansion stopped because the same target state recurred." },
+        retryExhausted: { ja: "これ以上自動分割できる対象がありません。", en: "No further targets for automatic expansion were found." },
+        retryCheck: { ja: "分割済みの箇所がないか、ヒストリーを確認してください。", en: "Check the History panel for any expansion already performed." },
+        retryReverted: { ja: "分割または再変換に失敗しました。\n初回変換の結果は維持されています。", en: "Expansion or conversion failed.\nThe initial conversion has been preserved." },
+        retryRecovery: { ja: "分割前の状態への復元を確認できません。\n再実行せず、アートワークとヒストリーを確認してください。", en: "Could not verify recovery.\nCheck the artwork and History panel before retrying." },
         retryApplyError: { ja: "分割・拡張後の再変換に失敗しました。分割・拡張は取り消していません。", en: "Conversion failed after expansion. Expansion has not been undone." },
 
         skippedObjectsSelected: {
@@ -5975,8 +6152,131 @@ var iwashiKitOptions = (function () {
 
     // ScriptUI can clip wrapped text inside a fixed multiline box. Let the
     // host size each translated line using its own font and display scale.
-    function addReportLines(parent, message) {
-        var block = parent.add('group');
+    function manualSummary(result, full) {
+        var m = result.manual, count = result.manualCount;
+        if (!m || m.invalid || (m.bounds || 0) + (m['protected'] || 0) + (m.unknown || 0) !== count ||
+            (m.imageFill || 0) > (m.patternFill || 0) || (m.imageStroke || 0) > (m.patternStroke || 0) ||
+            (m.name && m.patterns !== 1)) return null;
+        function label(key) { return uiText('manual.' + key); }
+        function line(key) {
+            var suffix = currentLocaleCode() === 'ja' ? (key === 'patterns' ? '種' : '件') : '';
+            return label(key) + '  ' + m[key] + suffix;
+        }
+        var title = label('selected').replace('%1', count);
+        var types = [], details = [title];
+        function section(key, fields) {
+            var rows = [];
+            for (var i = 0; i < fields.length; ++i) if (m[fields[i]]) rows.push(line(fields[i]));
+            if (rows.length) details.push('', label(key), rows.join('\n'));
+            return rows;
+        }
+        var owners = section('owners', ['path','compound','text','symbol','blend','plugin','other']);
+        section('paints', ['patternFill','imageFill','patternStroke','imageStroke']);
+        var pattern = m.name ? label('name') + '  ' + m.name : (m.patterns ? line('patterns') : '');
+        if (pattern) details.push(pattern);
+        var reasons = section('reasons', ['bounds','protected','unknown']);
+        section('more', ['fill','stroke','mesh','gradient','global','spot','registration','partial']);
+        var advice = [label('reverted'), label('restored')];
+        if (m['protected']) advice.push(label('keep'));
+        if (m.partial || m.unknown) advice.push(label('check'));
+        if (m.imageFill || m.imageStroke) advice.push(label('image'));
+        var showTypes = full && reasons.length === 1;
+        if (showTypes) {
+            if (m.patternFill) types.push(line(m.imageFill === m.patternFill ? 'imageFill' : 'patternFill'));
+            if (m.patternStroke) types.push(line(m.imageStroke === m.patternStroke ? 'imageStroke' : 'patternStroke'));
+            if (owners.length <= 3) types = types.concat(owners);
+            else types.push(label('owners') + '  ' + label('details'));
+            if (pattern && pattern.length <= 32 && !/[&]/.test(pattern)) types.push(pattern);
+        }
+        return {
+            title: title,
+            panel: showTypes ? 'reportTypes' : 'reportReasons',
+            rows: showTypes ? types : reasons,
+            note: showTypes ? advice.join('\n') : '',
+            text: details.concat([''], advice).join('\n')
+        };
+    }
+
+    function showManualDetails(text) {
+        var dialog = new Window('dialog', uiText('manual.title'));
+        dialog.margins = [18, 16, 18, 14];
+        dialog.spacing = 12;
+        var body = dialog.add('edittext', undefined, text, {multiline:true, readonly:true, scrolling:true});
+        body.preferredSize = [490, 330];
+        dialog.defaultElement = dialog.add('button', undefined, 'OK', {name:'ok'});
+        dialog.defaultElement.alignment = 'right';
+        dialog.show();
+    }
+
+    function reportDivider(parent) {
+        // A framed section already provides a visual boundary.
+        var children = parent.children;
+        if (!children.length || children[children.length - 1].type === 'panel') return;
+        var line = parent.add('panel');
+        line.alignment = ['fill', 'top'];
+        line.margins = 0;
+        line.preferredSize.height = 1;
+        line.maximumSize = [10000, 1];
+    }
+
+    function blendEntries(counts) {
+        if (!counts) return [];
+        var names = uiText('blendNames'), ja = currentLocaleCode() === 'ja';
+        // Illustrator panel order, keyed by AIBlendingModeValues.
+        var order = [8, 7, 9, 2, 6, 3, 4, 5, 10, 11, 12, 13, 14, 15];
+        var entries = [], i;
+        for (i = 0; i < order.length; ++i) {
+            var id = order[i], count = counts[id];
+            if (!count) continue;
+            var number = String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            entries.push(names[id - 2] + (ja ? '（' + number + '件）' : ' (' + number + ')'));
+        }
+        return entries;
+    }
+
+    function addBlendWarning(dlg, history) {
+        // Each response counts owners within that pass. The same parent may
+        // appear again, so never add counts across passes.
+        var stages = [], labels = uiText('blendStages');
+        for (var i = 0; i < history.length; ++i) {
+            var entries = history[i];
+            if (entries.length) stages.push({ label: labels[i], entries: entries });
+        }
+        if (!stages.length) return;
+        reportDivider(dlg);
+        var block = dlg.add('group');
+        block.orientation = 'column';
+        block.alignChildren = 'left';
+        block.spacing = 3;
+        setControlBold(block.add('statictext', undefined, uiText('blendWarning')));
+        var ja = currentLocaleCode() === 'ja', sep = ja ? '、' : ', ', lines = [];
+        for (i = 0; i < stages.length; ++i) {
+            var stage = stages[i], line = '';
+            for (var j = 0; j < stage.entries.length; ++j) {
+                var item = stage.entries[j];
+                if (!j && stages.length > 1) item = stage.label + (ja ? '　' : '  ') + item;
+                var next = line ? line + sep + item : item;
+                if (line && block.graphics.measureString(next).width > 440) {
+                    lines.push(line);
+                    line = item;
+                } else line = next;
+            }
+            lines.push(line);
+        }
+        if (lines.length > 6) {
+            var list = block.add('edittext', undefined, lines.join('\n'), {multiline:true, readonly:true, scrolling:true});
+            list.preferredSize = [480, 116];
+        } else {
+            for (i = 0; i < lines.length; ++i) block.add('statictext', undefined, lines[i]);
+        }
+    }
+
+    function addReportLines(parent, message, heading) {
+        var block = heading ? parent.add('panel', undefined, uiText(heading)) : parent.add('group');
+        if (heading) {
+            block.alignment = 'fill';
+            block.margins = [12, 16, 12, 10];
+        }
         block.orientation = 'column';
         block.alignChildren = 'left';
         block.spacing = 3;
@@ -5986,43 +6286,115 @@ var iwashiKitOptions = (function () {
         }
     }
 
-    function showCompletionDialog(result, options, elapsedSeconds, canRetry, retry, selectionFailed) {
+    function retryReason(error) {
+        if (error.code === 'retryAppearance') {
+            switch (error.detail) {
+                case 'visibleBounds': return 'retryBounds';
+                case 'smallParent': return 'retrySmall';
+                case 'spacerBounds': return 'retrySpacer';
+                case 'spacerOwner': return 'retryOwner';
+            }
+            return 'retryAppearance';
+        }
+        if (error.code === 'retrySelectionChanged') {
+            switch (error.detail) {
+                case 'document': return 'retryDocument';
+                case 'session': return 'retrySession';
+                case 'before': return 'selectionChanged';
+                case 'tree': return 'treeChanged';
+                case 'noTarget': return 'retryNoTarget';
+            }
+            return 'retryMismatch';
+        }
+        if (error.code === 'swatchCatalogChanged') return 'retrySwatches';
+        return error.stopKey;
+    }
+
+    function stopRetry(key) {
+        var error = new Error(uiText(key));
+        error.stopKey = key;
+        throw error;
+    }
+
+    // The native call is synchronous. Draw once before it starts and close
+    // before showing any report. A display error must never repeat the call.
+    function withStatus(key, operation) {
+        var palette;
+        try {
+            palette = new Window('palette', 'IwashiKit GCR', undefined, { closeButton: false });
+            palette.margins = [20, 14, 20, 14];
+            var label = palette.add('statictext', undefined, uiText(key));
+            label.justify = 'center';
+            label.minimumSize.width = 300;
+            palette.layout.layout(true);
+            palette.center();
+            palette.show();
+            palette.update();
+        } catch (displayError) { }
+        try {
+            return operation();
+        } finally {
+            if (palette) {
+                try { palette.close(); } catch (closeError) { }
+            }
+        }
+    }
+
+    function showRetryStop(message) {
+        var notice = new Window('dialog', uiText('retryStopTitle'));
+        notice.orientation = 'column';
+        notice.alignChildren = 'fill';
+        notice.margins = [18, 16, 18, 14];
+        notice.spacing = 12;
+        addReportLines(notice, message, 'reportStop');
+        notice.defaultElement = notice.add('button', undefined, 'OK', {name:'ok'});
+        notice.defaultElement.alignment = 'right';
+        notice.show();
+    }
+
+    function showCompletionDialog(result, options, elapsedSeconds, canRetry, retry, selectionFailed, priorModes) {
         var showExpansion = canRetry && !retry &&
             (options.skipGradients || (options.ignoredSwatches && options.ignoredSwatches.length));
         var compact = showExpansion && result.expansion &&
             (result.expansion.affected || result.expansion.incomplete);
-        var dlg = new Window('dialog', uiText(retry ? 'retryTitle' : 'completionTitle'));
+        var reviewOnly = retry && !result.selectedObjects && !result.skippedObjects &&
+            (result.appearanceCount > 0 || result.manualCount > 0);
+        var dlg = new Window('dialog', uiText(reviewOnly ? 'reviewTitle' : (retry ? 'retryTitle' : 'completionTitle')));
         dlg.orientation = 'column';
         dlg.alignChildren = 'fill';
         dlg.margins = [18, 16, 18, 14];
-        dlg.spacing = compact ? 7 : 12;
+        dlg.spacing = compact || result.heldGroups || result.priorSkipped || result.overprintAdjustedPaints ? 7 : 10;
 
-        var metrics = dlg.add('group');
-        metrics.orientation = 'row';
-        metrics.spacing = 26;
-        var left = metrics.add('group');
-        var right = metrics.add('group');
-        left.orientation = right.orientation = 'column';
-        left.alignChildren = right.alignChildren = 'left';
-        left.add('statictext', undefined, uiText('selectedObjects') + '  ' +
-            formatCount(result.selectedObjects, 'selectedObjectsUnit'));
-        right.add('statictext', undefined, uiText('changedObjects') + '  ' +
-            formatCount(result.changedObjects, 'selectedObjectsUnit'));
-        var hasKOnlyCount = typeof result.kOnlyObjects === 'number';
-        if (hasKOnlyCount) {
-            var kOnly = right.add('statictext', undefined, uiText('kOnlyObjects') + '  ' +
-                formatCount(result.kOnlyObjects, 'selectedObjectsUnit'));
-            kOnly.helpTip = uiText('kOnlyHelp');
-        }
-        if (result.processInkObjects > 0)
-            right.add('statictext', undefined, uiText('processInkObjects') + '  ' +
-                formatCount(result.processInkObjects, 'selectedObjectsUnit'));
-        var timeColumn = hasKOnlyCount && !result.ignoredObjects ? left : right;
-        timeColumn.add('statictext', undefined, uiText('processingTime') + '  ' +
-            elapsedSeconds.toFixed(3) + ' ' + uiText('secondsUnit'));
-        if (result.ignoredObjects > 0) {
-            left.add('statictext', undefined, uiText('ignoredObjects') + '  ' +
-                formatCount(result.ignoredObjects, 'selectedObjectsUnit')).helpTip = uiText('inkCountHelp');
+        if (!reviewOnly) {
+            var metrics = dlg.add('group');
+            metrics.orientation = 'row';
+            metrics.spacing = 26;
+            var left = metrics.add('group');
+            var right = metrics.add('group');
+            metrics.alignChildren = 'top';
+            left.spacing = right.spacing = 6;
+            left.orientation = right.orientation = 'column';
+            left.alignChildren = right.alignChildren = 'left';
+            left.add('statictext', undefined, uiText('selectedObjects') + '  ' +
+                formatCount(result.selectedObjects, 'selectedObjectsUnit'));
+            right.add('statictext', undefined, uiText('changedObjects') + '  ' +
+                formatCount(result.changedObjects, 'selectedObjectsUnit'));
+            var hasKOnlyCount = typeof result.kOnlyObjects === 'number';
+            if (hasKOnlyCount) {
+                var kOnly = right.add('statictext', undefined, uiText('kOnlyObjects') + '  ' +
+                    formatCount(result.kOnlyObjects, 'selectedObjectsUnit'));
+                kOnly.helpTip = uiText('kOnlyHelp');
+            }
+            if (result.processInkObjects > 0)
+                right.add('statictext', undefined, uiText('processInkObjects') + '  ' +
+                    formatCount(result.processInkObjects, 'selectedObjectsUnit'));
+            var timeColumn = hasKOnlyCount && !result.ignoredObjects ? left : right;
+            timeColumn.add('statictext', undefined, uiText('processingTime') + '  ' +
+                elapsedSeconds.toFixed(3) + ' ' + uiText('secondsUnit'));
+            if (result.ignoredObjects > 0) {
+                left.add('statictext', undefined, uiText('ignoredObjects') + '  ' +
+                    formatCount(result.ignoredObjects, 'selectedObjectsUnit')).helpTip = uiText('inkCountHelp');
+            }
         }
         if (result.ignoredSwatches.length > 0) {
             var ignored = dlg.add('panel', undefined, uiText('ignoredSwatchesResult'));
@@ -6043,6 +6415,12 @@ var iwashiKitOptions = (function () {
             skipped.alignChildren = 'left';
             if (compact) skipped.spacing = 4;
             addSkippedDetails(skipped, result, compact);
+            if (retry && result.retryStop) {
+                var stopKey = {limit:'retryLimit', unchanged:'retryUnchanged', exhausted:'retryExhausted'}[result.retryStop];
+                if (stopKey) {
+                    addReportLines(skipped, uiText(stopKey));
+                }
+            }
             if (selectionFailed) {
                 skipped.add('statictext', undefined, uiText('retrySelectionError'));
             } else if (result.selectedSkippedObjects < result.skippedObjects) {
@@ -6055,22 +6433,52 @@ var iwashiKitOptions = (function () {
                 setControlBold(selected);
             }
         }
+        var modeHistory = priorModes || [];
+        modeHistory.push(blendEntries(result.blendModes));
+        addBlendWarning(dlg, modeHistory);
         if (result.overprintAdjustedPaints > 0) {
-            var notice = dlg.add('panel');
-            addReportLines(notice, uiText('autoBlackOverprintNotice'));
+            addReportLines(dlg, uiText('autoBlackOverprintNotice'), 'reportOverprint');
         }
-        if (canRetry) {
+        var appearance = retry && result.appearanceCount > 0;
+        if (result.heldGroups > 0 && (!canRetry || appearance)) {
+            reportDivider(dlg);
+            addReportLines(dlg, uiText('heldNote'));
+        }
+        if (result.priorSkipped > 0) {
+            reportDivider(dlg);
+            addReportLines(dlg, uiText('priorNote').replace('%1', result.priorSkipped));
+        }
+        var manual = result.manualCount > 0 && manualSummary(result, reviewOnly && !canRetry);
+        if (result.manualCount > 0 && !reviewOnly) reportDivider(dlg);
+        if (manual) {
+            setControlBold(dlg.add('statictext', undefined, manual.title));
+            if (manual.rows.length) addReportLines(dlg, manual.rows.join('\n'), manual.panel);
+            if (manual.note) addReportLines(dlg, manual.note);
+        } else if (result.manualCount > 0) {
+            addReportLines(dlg, uiText('manualNote').replace('%1', result.manualCount));
+        }
+        if (appearance) {
+            addReportLines(dlg, uiText('appearanceNote').replace('%1', result.appearanceCount), 'reportAppearance');
+        } else if (canRetry) {
             if (showExpansion) addExpansionDetails(dlg, result.expansion);
-            addReportLines(dlg, uiText(IwashiKitGCRBridge.supportsDeferral() ? 'deferredRetryNote' : 'retryNote'));
+            var guidance = uiText(IwashiKitGCRBridge.supportsDeferral() ? 'deferredRetryNote' : 'retryNote');
+            if (result.heldGroups > 0) guidance = uiText('heldNote') + '\n' + guidance;
+            addReportLines(dlg, guidance, 'reportExpand');
         }
         var buttons = dlg.add('group');
         buttons.alignment = 'right';
+        buttons.spacing = 10;
         var requested = false;
+        if (manual) {
+            var details = buttons.add('button', undefined, uiText('manual.details'), {name:'details'});
+            details.onClick = function () { showManualDetails(manual.text); };
+        }
         if (canRetry) {
-            var expand = buttons.add('button', undefined, uiText('retryButton'));
+            var expand = buttons.add('button', undefined, uiText(appearance ? 'appearanceButton' : 'retryButton'));
+            if (appearance) expand.preferredSize.width = Math.ceil(expand.graphics.measureString(expand.text).width) + 42;
             expand.onClick = function () { requested = true; dlg.close(); };
         }
-        var closeLabel = result.skippedObjects > 0 ? uiText('selectAndExit') : 'OK';
+        var closeLabel = result.skippedObjects > 0 || appearance || result.manualCount > 0 || result.priorSkipped > 0 ? uiText('selectAndExit') : 'OK';
         dlg.defaultElement = buttons.add('button', undefined, closeLabel, { name: 'ok' });
         dlg.show();
         return requested;
@@ -6155,7 +6563,7 @@ var iwashiKitOptions = (function () {
         var ignored = options.ignoredSwatches;
         if (!ignored || !ignored.length) return options;
         var catalog = IwashiKitGCRBridge.listIgnoredSwatches();
-        if (catalog.failures) throw Error(uiText('swatchCatalogChanged'));
+        if (catalog.failures) stopRetry('retrySwatches');
         // Catalog IDs change after apply. Only a unique match of kind and
         // exact name may replace a previously selected swatch.
         var byName = {}, i, entry, id;
@@ -6170,10 +6578,69 @@ var iwashiKitOptions = (function () {
         for (i = 0; i < ignored.length; i++) {
             entry = ignored[i];
             var match = byName['#' + entry.kind + ':' + entry.name];
-            if (!match) throw Error(uiText('swatchCatalogChanged'));
+            if (!match) stopRetry('retrySwatches');
             copy.ignoredSwatches.push(match);
         }
         return copy;
+    }
+
+    // A redraw may drop compound paths or collapse siblings into their group.
+    // Compare the leaves only when the top-level selection actually changed.
+    function selectedLeaves(items) {
+        var stack = items.slice(0), leaves = {}, count = 0;
+        while (stack.length) {
+            var item = stack.pop();
+            if (item.typename === 'GroupItem') {
+                var children = item.pageItems, n = children.length;
+                if (!n) return null;
+                for (var i = 0; i < n; i++) stack.push(children[i]);
+            } else {
+                var id = item.uuid, key = '#' + id;
+                if (!id || leaves[key]) return null;
+                leaves[key] = item;
+                count++;
+            }
+        }
+        return {items:leaves, count:count};
+    }
+
+    function preserveCompounds(items) {
+        for (var i = 0; items && i < items.length; i++) {
+            if (items[i].typename === 'CompoundPathItem') items[i].selected = true;
+        }
+    }
+
+    function redrawNativeSelection(doc) {
+        if (app.activeDocument !== doc) return false;
+        var before = doc.selection;
+        if (!before || !before.length) return false;
+        before = before.slice(0);
+        var ids = selectionIDs(before);
+        if (!ids) return false;
+        // Confirm the SDK's compound selection before redraw commits the
+        // initial edit. Restoring it afterwards can add a selection-only Undo.
+        preserveCompounds(before);
+        app.redraw();
+        if (app.activeDocument !== doc) return false;
+        var current = doc.selection || [];
+        if (selectionIDs(current) === ids) return true;
+        var expected = selectedLeaves(before), actual = selectedLeaves(current), key;
+        if (!expected || !actual) return false;
+        for (key in actual.items)
+            if (actual.items.hasOwnProperty(key) && !expected.items[key]) return false;
+        // Never clear or replace a selection. Only restore items lost inside
+        // this synchronous redraw, never after the user has seen the dialog.
+        if (actual.count === expected.count) return true;
+        for (key in expected.items) {
+            if (expected.items.hasOwnProperty(key) && !actual.items[key])
+                expected.items[key].selected = true;
+        }
+        if (app.activeDocument !== doc) return false;
+        actual = selectedLeaves(doc.selection || []);
+        if (!actual || actual.count !== expected.count) return false;
+        for (key in expected.items)
+            if (expected.items.hasOwnProperty(key) && !actual.items[key]) return false;
+        return true;
     }
 
     function selectionIDs(items) {
@@ -6230,7 +6697,7 @@ var iwashiKitOptions = (function () {
         return false;
     }
 
-    function selectionError() { throw Error(uiText('retrySelectionError')); }
+    function selectionError() { stopRetry('retrySelectionError'); }
 
     function currentItem(doc, id, known, scope) {
         // Repeat objects expose uuid but getPageItemFromUuid throws on 31.0.1.
@@ -6278,7 +6745,8 @@ var iwashiKitOptions = (function () {
     // Verify the exact subset before allowing the next destructive action.
     function selectExact(doc, items) {
         var ids = selectionIDs(items);
-        if (app.activeDocument !== doc || !ids) selectionError();
+        if (app.activeDocument !== doc) stopRetry('retryDocument');
+        if (!ids) selectionError();
         if (matchesSelection(doc.selection, items, ids)) return;
         doc.selection = null;
         for (var i = 0; i < items.length; i++) items[i].selected = true;
@@ -6289,18 +6757,21 @@ var iwashiKitOptions = (function () {
         if (!probe) {
             expandSelectedArtwork(7);
             app.redraw();
-            if (app.activeDocument !== doc || !doc.selection || !doc.selection.length)
-                throw Error(uiText('retryEmpty'));
+            if (app.activeDocument !== doc) stopRetry('retryDocument');
+            if (!doc.selection || !doc.selection.length)
+                stopRetry('retryEmpty');
             return true;
         }
 
+        var stop = 'limit';
         var seen = {}, previous = {}, saved = {}, references = {}, pass, i;
         // Scan only the output of the last action. Keep completed siblings and
         // enclosing groups by UUID, never by stale DOM references across Expand.
         for (pass = 0; pass < 10; pass++) {
-            if (app.activeDocument !== doc || !selectionIDs(roots)) selectionError();
+            if (app.activeDocument !== doc) stopRetry('retryDocument');
+            if (!selectionIDs(roots)) selectionError();
             var plan = IwashiKitGCRBridge.inspectExpansion(options, currentLocaleCode());
-            if (!plan.length) break;
+            if (!plan.length) { stop = 'exhausted'; break; }
             var scope = { roots: roots }, state = [], selected = {}, candidates = {}, next = {}, items = [], todo = [];
             for (i = 0; i < roots.length; i++) selected['#' + roots[i].uuid] = roots[i];
             for (i = 0; i < plan.length; i++) {
@@ -6315,7 +6786,7 @@ var iwashiKitOptions = (function () {
             }
             // Illustrator may assign fresh UUIDs even when nothing changed.
             var signature = '#' + state.sort().join('|');
-            if (seen[signature] || !items.length) break;
+            if (seen[signature] || !items.length) { stop = 'unchanged'; break; }
             seen[signature] = true;
             previous = next;
             for (i = 0; i < items.length; i++)
@@ -6346,8 +6817,9 @@ var iwashiKitOptions = (function () {
                     targets.push(currentItem(doc, batch[i].id, batch[i].item));
                 selectExact(doc, targets);
                 expandSelectedArtwork(masks[b]);
-                if (app.activeDocument !== doc || !doc.selection || !doc.selection.length)
-                    throw Error(uiText('retryEmpty'));
+                if (app.activeDocument !== doc) stopRetry('retryDocument');
+                if (!doc.selection || !doc.selection.length)
+                    stopRetry('retryEmpty');
                 var resultItems = doc.selection;
                 for (i = 0; i < resultItems.length; i++)
                     outputs.push({ id: String(resultItems[i].uuid), item: resultItems[i] });
@@ -6375,18 +6847,44 @@ var iwashiKitOptions = (function () {
         // appear as the pre-conversion set until after the report is built.
         app.redraw();
         selectExact(doc, combined);
-        return true;
+        return stop;
     }
 
-    function apply(doc, options, retryStart, reportOnly) {
+    function apply(doc, options, retryStart, reportOnly, legacyStop, priorModes) {
         var retry = retryStart !== undefined;
+        var swatchesByID = {}; // Valid only for this run and its native retry tokens.
         var start = retry ? retryStart : new Date().getTime();
         var result;
         try {
             // Synchronize pending DOM edits before the SDK changes selection.
             if (!retry) app.redraw();
             options.selectSkippedObjects = true;
-            result = IwashiKitGCRBridge.applyInteractive(options, currentLocaleCode(), reportOnly || []);
+            var token = IwashiKitGCRBridge.captureSelection();
+            var before = token ? null : selectionIDs(doc.selection);
+            result = withStatus('converting', function () {
+                if (app.activeDocument !== doc) stopRetry('retryDocument');
+                if (!token && before !== selectionIDs(doc.selection)) stopRetry('selectionChanged');
+                var report = IwashiKitGCRBridge.applyInteractive(options, currentLocaleCode(), reportOnly || [], token, !retry, swatchesByID);
+                // SDK redraw alone leaves stale selection outlines behind ScriptUI.
+                // Confirm before presenting any choice. A repaired selection gets
+                // one more draw and a read-only check, never another conversion.
+                if (report.managed && report.skippedObjects) {
+                    report.selectionFailed = true;
+                    try {
+                        for (var pass = 0; pass < 2; pass++) {
+                            if (!report.confirmToken || app.activeDocument !== doc) break;
+                            app.redraw();
+                            if (app.activeDocument !== doc) break;
+                            var step = IwashiKitGCRBridge.confirmSelection(report.confirmToken);
+                            if (step === 'redraw') continue;
+                            if (step === 'expand') report.retryToken = report.confirmToken;
+                            report.selectionFailed = false;
+                            break;
+                        }
+                    } catch (confirmationError) { /* Report the completed edit, never fall back. */ }
+                }
+                return report;
+            });
         } catch (error) {
             var key = {
                 noDocument: 'requireCMYK',
@@ -6398,14 +6896,27 @@ var iwashiKitOptions = (function () {
                 apply: 'applyReverted',
                 rollback: 'rollbackFailed'
             }[error.code];
+            if (!retry && error.code === 'retrySelectionChanged') {
+                showRetryStop(uiText('selectionChanged'));
+                return;
+            }
+            if ((retry || error.stopKey) && retryReason(error)) {
+                showRetryStop(uiText(retryReason(error)) + '\n' + uiText('retryCheck'));
+                return;
+            }
             var message = key ? uiText(key) : uiText('applyFailed') + '\n' + error.message;
             alert((retry ? uiText('retryApplyError') + '\n' : '') + message, 'IwashiKit GCR');
             return;
         }
-        if (!result.documentRedrawn && !result.selectedSkippedObjects) app.redraw();
+        if (typeof legacyStop === 'string') result.retryStop = legacyStop;
+        if (!result.documentRedrawn && !result.selectedSkippedObjects && !(result.managed && result.skippedObjects)) app.redraw();
         var elapsed = (new Date().getTime() - start) / 1000;
+        // Illustrator may expose all selected children as one GroupItem.
+        // A native retry verifies the original owners and the parent's appearance
+        // in the SDK. Do not replace that selection with DOM objects.
+        var nativeRetry = !retry && !!result.retryToken;
         var finalSelection = [], ids = '';
-        if (result.selectedSkippedObjects > 0) {
+        if (!result.managed && !nativeRetry && result.selectedSkippedObjects > 0) {
             var selected = doc.selection;
             if (selected && selected.length === result.selectedSkippedObjects) {
                 finalSelection = selected.slice(0);
@@ -6414,57 +6925,91 @@ var iwashiKitOptions = (function () {
         }
         // The SDK reports its own redraw, but Illustrator can still display
         // the original selection behind a modal ScriptUI dialog.
-        var selectionFailed = false;
-        if (result.selectedSkippedObjects > 0) {
-            app.redraw();
-            selectionFailed = !ensureSelection(doc, finalSelection, ids);
+        var selectionFailed = !!result.selectionFailed;
+        if (!result.managed && result.selectedSkippedObjects > 0) {
+            if (nativeRetry) {
+                try { selectionFailed = !redrawNativeSelection(doc); }
+                catch (selectionError) { selectionFailed = true; }
+            } else {
+                // Pre-native AIPs can also lose compounds. Keep the visual
+                // selection, but never authorize expansion of a promoted parent.
+                try {
+                    preserveCompounds(selected);
+                    app.redraw();
+                    selectionFailed = !ensureSelection(doc, finalSelection, ids);
+                } catch (legacySelectionError) { selectionFailed = true; }
+            }
         }
-        var canRetry = !retry && !!ids && !selectionFailed && result.selectedSkippedObjects === result.skippedObjects && hasExpansionTarget(result);
-        var requested = showCompletionDialog(result, options, elapsed, canRetry, retry, selectionFailed);
-        if (selectionFailed) return;
+        var canRetry = result.managed ? !selectionFailed && nativeRetry : !retry && !selectionFailed && result.skippedObjects > 0 &&
+            result.selectedSkippedObjects === result.skippedObjects && hasExpansionTarget(result);
+        var history = priorModes || [];
+        var requested = showCompletionDialog(result, options, elapsed, canRetry, retry, selectionFailed, history);
+        if (selectionFailed || (result.managed && !nativeRetry)) return;
         var started = new Date().getTime(), next, retained = [];
         // A one-use token binds the exact selection and settings to the initial report.
         // Never fall back to JSX after a native retry, even on transport failure.
-        if (requested && canRetry && result.retryToken) {
-            if (app.activeDocument !== doc) {
-                alert(uiText('retrySelectionError'), 'IwashiKit GCR');
-                return;
+        if (nativeRetry) {
+            if (!requested || !canRetry) return;
+            // At most one separately approved appearance expansion. Never
+            // reuse a token or apply GCR to the whole selection again.
+            for (var stage = 0; stage < 2; stage++) {
+                started = new Date().getTime();
+                if (app.activeDocument !== doc) {
+                    showRetryStop(uiText('retryDocument'));
+                    return;
+                }
+                try {
+                    next = withStatus(stage === 0 ? 'expanding' : 'expandingAppearance', function () {
+                        if (app.activeDocument !== doc) stopRetry('retryDocument');
+                        return IwashiKitGCRBridge.retryInteractive(result.retryToken, options, swatchesByID);
+                    });
+                } catch (error) {
+                    var reason = retryReason(error);
+                    if (reason) showRetryStop(uiText(reason));
+                    else if (error.code === 'retryReverted') alert(uiText('retryReverted'), 'IwashiKit GCR');
+                    else {
+                        var warning = uiText('retryRecovery');
+                        if (error.code !== 'retryRecovery') warning += '\n' + (error.code || error.message);
+                        alert(warning, 'IwashiKit GCR');
+                    }
+                    return;
+                }
+                var offer = stage === 0 && !!next.retryToken; // Only the AIP can authorize the next stage.
+                if (!showCompletionDialog(next, options, (new Date().getTime() - started) / 1000, offer, true, false, history) || !offer) return;
+                result = next;
             }
-            try {
-                next = IwashiKitGCRBridge.retryInteractive(result.retryToken, options);
-            } catch (error) {
-                var reason = {
-                    retrySelectionChanged: 'retrySelectionError',
-                    retryAppearance: 'retryAppearance',
-                    swatchCatalogChanged: 'swatchCatalogChanged',
-                    retryReverted: 'retryReverted'
-                }[error.code];
-                alert(uiText(reason || 'retryRecovery'), 'IwashiKit GCR');
-                return;
-            }
-            showCompletionDialog(next, options, (new Date().getTime() - started) / 1000, false, true, false);
             return;
         }
         try {
-            if (app.activeDocument !== doc) throw Error(uiText('retrySelectionError'));
+            if (app.activeDocument !== doc) stopRetry('retryDocument');
             if (!result.selectedSkippedObjects) {
                 if (doc.selection && doc.selection.length) restoreSelection(doc, []);
                 return;
             }
-            if (!ensureSelection(doc, finalSelection, ids)) throw Error(uiText('retrySelectionError'));
+            if (!ensureSelection(doc, finalSelection, ids)) stopRetry('retrySelectionError');
             if (!requested || !canRetry) return;
             next = retrySettings(options);
         } catch (error) {
-            alert(error.message, 'IwashiKit GCR');
+            if (retryReason(error)) showRetryStop(uiText(retryReason(error)));
+            else alert(error.message, 'IwashiKit GCR');
             return;
         }
         try {
-            if (!expandForRetry(doc, next, finalSelection, result.expansionProbe, retained)) return;
+            var stop = withStatus('expanding', function () {
+                if (app.activeDocument !== doc) stopRetry('retryDocument');
+                if (!matchesSelection(doc.selection, finalSelection, ids)) stopRetry('retrySelectionError');
+                return expandForRetry(doc, next, finalSelection, result.expansionProbe, retained);
+            });
+            if (!stop) {
+                showRetryStop(uiText('retryNoTarget'));
+                return;
+            }
         } catch (error) {
-            alert(uiText('retryFailed') + '\n' + error.message, 'IwashiKit GCR');
+            if (retryReason(error)) showRetryStop(uiText(retryReason(error)) + '\n' + uiText('retryCheck'));
+            else alert(uiText('retryFailed') + '\n' + error.message, 'IwashiKit GCR');
             return;
         }
-        apply(doc, next, started, retained);
+        apply(doc, next, started, retained, stop, history);
     }
 
     return { show: showConvertOptionsDialog, apply: apply };
@@ -6481,10 +7026,11 @@ function applyWithIwashiKit(doc, options) {
 // 変換を実行し、処理結果を表示する
 (
     function main() {
-        var doc = validateActiveDocument();
+        var host = {};
+        var doc = validateActiveDocument(host);
         if (!doc) return;
 
-        if (IwashiKitGCRBridge.isAvailable()) {
+        if (host.available) {
             var kitOptions = showConvertOptionsDialog(null, doc, true);
             if (kitOptions && kitOptions.ok) applyWithIwashiKit(doc, kitOptions);
             return;
