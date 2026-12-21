@@ -4,7 +4,7 @@
 SCRIPTMETA-BEGIN
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
 Meta-Default-language=ja
-Version=3.1.1
+Version=3.1.2
 Meta-URL=https://github.com/Yamonov/Iwashiya_Scripts/tree/main/Illustrator
 Name=色を変えずにCMYK値を調整
 Name[en]=Optimize CMYK Color Separations
@@ -1095,8 +1095,10 @@ function createSwatchList(parent, entries, width, height, checkable, showKind) {
         if (!entry) return;
         var help = entry.kind === 'registration' ? uiText('swatchRegistration') : entry.name;
         if (showKind) {
-            var helpKey = entry.kind === 'registration' ? 'registrationHelp' : entry.previewKind === 'gradient' ? 'swatchGradientPreviewHelp' :
-                entry.previewKind === 'unknown' ? 'swatchPreviewUnavailable' : 'swatchPreviewHelp';
+            var helpKey = 'swatchPreviewHelp';
+            if (entry.kind === 'registration') helpKey = 'registrationHelp';
+            else if (entry.previewKind === 'gradient') helpKey = 'swatchGradientPreviewHelp';
+            else if (entry.previewKind === 'unknown') helpKey = 'swatchPreviewUnavailable';
             help += (entry.kind === 'registration' ? '' : '\n' + swatchKindLabel(entry.kind)) + '\n' + uiText(helpKey);
         }
         if (checkable) help += '\n' + uiText('swatchCheckHelp');
@@ -5037,6 +5039,18 @@ var IwashiKitGCRBridge = (function () {
         if (inspect) return readExpansion(request("inspectGCRExpansion", prefix + input));
         var rows = reportOnly ? request("applyGCRInteractive", prefix + reportOnly.join(",") + "\t" + input)
                               : request("applyGCRSelection", input);
+        return readReport(rows, byID);
+    }
+
+    function retryInteractive(token, options) {
+        var ignored = options.ignoredSwatches || [], byID = {};
+        for (var i = 0; i < ignored.length; i++)
+            byID[ignored[i].key.split(":")[1]] = ignored[i];
+        return readReport(request("retryGCRInteractive", token), byID);
+    }
+
+    function readReport(rows, byID) {
+        var i;
         var result = { issues: [], skipDetails: [], unsupportedTypes: [], paintDetails: [], ignoredSwatches: [], documentRedrawn: false };
         var expansion = { details: [] }, invalidExpansion = false, expansionKeys = {};
         var kOnlyCount;
@@ -5071,6 +5085,11 @@ var IwashiKitGCRBridge = (function () {
                     invalidExpansion = true;
                 }
                 expansionKeys[name] = true;
+            } else if (name === "retryToken" && row[1]) {
+                result.retryToken = row[1];
+            } else if (name === "expansionBatch") {
+                if (!result.expansionBatches) result.expansionBatches = [];
+                result.expansionBatches.push({ count: readCount(row[1]), mask: readCount(row[2]) });
             } else if (name === "expansionProbe") {
                 result.expansionProbe = row[1] === "1";
             } else if (name === "hasExpansionTargets") {
@@ -5111,7 +5130,7 @@ var IwashiKitGCRBridge = (function () {
         return result;
     }
 
-    return { isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, applyInteractive: applyInteractive, apply: apply };
+    return { isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, applyInteractive: applyInteractive, retryInteractive: retryInteractive, apply: apply };
 }());
 
 var iwashiKitOptions = (function () {
@@ -5256,6 +5275,9 @@ var iwashiKitOptions = (function () {
         retryFileError: { ja: "分割・拡張用の一時ファイルを作成できませんでした。", en: "Could not create the temporary Expand action." },
         retryFailed: { ja: "再変換を中止しました。分割・拡張の状態を確認してください。", en: "Conversion stopped. Check the state of the expanded artwork." },
         retryEmpty: { ja: "分割・拡張後の選択がありません。", en: "Nothing is selected after expansion." },
+        retryAppearance: { ja: "親グループのアピアランスに影響するため、分割を中止しました。", en: "Expansion stopped to preserve the parent group’s appearance." },
+        retryReverted: { ja: "分割・再変換を中止しました。初回変換の結果は維持されています。", en: "Expansion and retry stopped. The initial conversion has been preserved." },
+        retryRecovery: { ja: "分割前の状態への復元を確認できません。再実行せず、アートワークとヒストリーを確認してください。", en: "Could not verify recovery. Check the artwork and History panel before retrying." },
         retryApplyError: { ja: "分割・拡張後の再変換に失敗しました。分割・拡張は取り消していません。", en: "Conversion failed after expansion. Expansion has not been undone." },
 
         skippedObjectsSelected: {
@@ -6401,6 +6423,28 @@ var iwashiKitOptions = (function () {
         var requested = showCompletionDialog(result, options, elapsed, canRetry, retry, selectionFailed);
         if (selectionFailed) return;
         var started = new Date().getTime(), next, retained = [];
+        // A one-use token binds the exact selection and settings to the initial report.
+        // Never fall back to JSX after a native retry, even on transport failure.
+        if (requested && canRetry && result.retryToken) {
+            if (app.activeDocument !== doc) {
+                alert(uiText('retrySelectionError'), 'IwashiKit GCR');
+                return;
+            }
+            try {
+                next = IwashiKitGCRBridge.retryInteractive(result.retryToken, options);
+            } catch (error) {
+                var reason = {
+                    retrySelectionChanged: 'retrySelectionError',
+                    retryAppearance: 'retryAppearance',
+                    swatchCatalogChanged: 'swatchCatalogChanged',
+                    retryReverted: 'retryReverted'
+                }[error.code];
+                alert(uiText(reason || 'retryRecovery'), 'IwashiKit GCR');
+                return;
+            }
+            showCompletionDialog(next, options, (new Date().getTime() - started) / 1000, false, true, false);
+            return;
+        }
         try {
             if (app.activeDocument !== doc) throw Error(uiText('retrySelectionError'));
             if (!result.selectedSkippedObjects) {
