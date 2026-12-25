@@ -4,81 +4,64 @@
 SCRIPTMETA-BEGIN
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
 Meta-Default-language=ja
-Version=3.1.4
+Version=3.1.5
 Meta-URL=https://github.com/Yamonov/Iwashiya_Scripts/tree/main/Illustrator
 Name=色を変えずにCMYK値を調整
 Name[en]=Optimize CMYK Color Separations
 Tags=カラー,color,CMYK,製版,prepress,IwashiKit
 Author=Murakami Yoshiteru
-Release-Date=2026-12-24
+Release-Date=2026-12-25
 Target-App=Illustrator
 Edit-Password-SHA256=oS5aCLoTCKedGLZN:3d8282cb048f8c02d5bf1dca0493471b70fda75c2a3131e4cb0c10b4c1688127
 Description-BEGIN
 [ja]
-選択したCMYKオブジェクトの色を、見た目をできるだけ保ちながら、CMYのうち1〜2版とKに整理します。GCR変換で印刷時の色のばらつきを抑えます。
-IwashiKit 1.0.0 以上があればプラグインで変換します。対応版がない場合は従来のJSXで動作し、変換精度が下がることがあります。
+選択したオブジェクトの見た目をできるだけ保ちながら、CMYKの混色をCMYのうち1〜2版とKに整理します。
+オプションを何も指定しなければ、通常の100%GCRで処理します。
 
-■変換オプション（IwashiKit 1.0.3 以上）
-・「詳細を開く」で設定を編集し、プリセットとして保存できます。オプションを指定しなければ通常のGCR変換になります。
-・プリセットでは、名前・種類・色の定義が完全に一致するスウォッチだけを無視します。見つからないものは警告にポインターを置くと名前を確認できます。
-・「前回設定を使用」で、Illustratorの起動中に最後に使った設定を呼び出せます。無視するスウォッチは名前と種類で一意に特定できるものだけを復元します。
-・彩度を最大40%上げられます。低彩度の色は補正を弱めることもできます。
-・完了画面でReturnを押すと元の選択に戻ります。分割したものは分割結果を選択します。未適用がある場合はEscで未適用だけを選択して終了できます。
+■彩度補正
+指定した増加率を上限に、彩度を上げます。元の彩度が高い色ほど補正が強くかかります。「低彩度の色の補正を弱める」で、彩度の低い色への効果をさらに抑えられます。
 
-■変換対象とスウォッチ
-・多重クリッピングの内部も調べ、複合パスは一度だけ処理します。ロック・非表示のオブジェクトとその中身は対象外です。
-・グローバルカラーとグラデーションは変換後の定義を作り、選択範囲に適用します。CMYKグローバルスウォッチ名には変換後の値と元の独自名を使います。
-・対応版では特色とレジストレーションも濃度に応じてCMYKに変換します。トンボを残すには「指定スウォッチを無視」でレジストレーションを選んでください。
-・特色・レジストレーションを指定すると、その色の塗り・線と、その色を含むグラデーションを保持します。グローバルカラー・グラデーションを指定するとオブジェクト全体を除外します。行をクリックすると指定が切り替わります。Spaceでも最後に操作した行を切り替えられます。
-・IwashiKit 1.0.1 以上では、パスや複合パスの複数の塗り・線、全体選択したグループ・テキスト・メッシュのアピアランスに追加した塗り・線、フリーグラデーションのポイントとラインに対応します。
-・ラジアル、グリッド、ミラーのリピートは全体を選択すると、分割せずに繰り返し元の色を変換します。無視指定は元のオブジェクトごとに判定し、リピート全体を1件と数えます（IwashiKit 1.0.1 以上）。
+■Kブースト　※暗部がKのみになるため、明るくなることがあります。
+通常のGCR変換よりも、K版のみで表現する色の範囲を広げます。
+・グレートーンをK版のみにする：ハイライトからシャドウにかけてのグレーをK単色にします。
+・暗い低彩度カラーをK版のみにする：暗く、色味の少ない色をK単色にします。
+・RGBブラックや黒に近い混色をK100にする：RGB 0/0/0や黒に近い混色をK100%にします。
 
-■色の調整
-・プラグインではグレートーンと暗い低彩度カラーを個別にK単色にできます。グラデーションとメッシュを除外しても、同じオブジェクトの単色の塗り・線は変換します。
-・0%と100%へのフィット、5%・10%刻みの四捨五入に対応します。丸めると白になる色は除外できます。
-・IwashiKit 1.0.1 以上では、Kブーストのいずれかをオンにすると、K98〜100相当で色味の少ない混色もK100にします。
-・「RGBブラックや黒に近い混色をK100にする」（初期設定はオフ）は明度と彩度で判定します。4版すべてがRGBブラック（RGB 0/0/0）の各版の基準値以上の混色も対象です。紫のグラフは判定を簡略化した目安です。各グラフの濃い部分はK100と同じかそれより暗く、K単色にすると明るくなる場合があります。対象範囲を広げると、少し明るい色や色味の強い混色も含められます。
-・「K100の自動墨ノセを回避」は、不透明度100%の単色で変換後がK100のものとグレー濃度100%のものに、共通グローバルスウォッチK100/Y1（Y設定値1.01%）を適用し、オーバープリントを解除します。
-・従来のJSXではK量を段階的に調整できます。増やすとより多くのグレーがK単色になり、減らすと混色のK濁りを抑えます。
+■変換対象オプション
+・指定スウォッチを無視：レジストレーションや特色など、変換したくないスウォッチを指定して処理から除外できます。
+・グラデーション（メッシュ含む）を変換しない：CMYK値の変更によるグラデーションの中間色の変化を避けたい場合に使用します。
 
-■未適用と分割時の注意
-・ブレンド、シンボル、パターン、文字ごとのグラデーションなどは直接変換できません。内部を取得できないグループや複合パスも未適用になります。従来のJSXではメッシュは対象外で、テキストのアピアランスは事前に分割が必要です。
-・プラグインは未適用のオブジェクトを選択します。「分割して再実行」で必要な箇所を分割し、同じ設定で再変換できます。対応版では除外項目の種類と件数を表示し、必要な追加分割を終えてから一度だけ再変換します。親グループの表示範囲が変わる場合はアピアランスを分割するか確認します。
-・対応版では分割せずに終了すると分割対象の元の色を保ちます。分割すると文字がアウトラインになり、スウォッチとの関連やグラデーションが失われて除外色も変換される場合があります。旧版では処理済みの色が再変換されることがあります。
-・分版プレビューでKをオフにすると、変換の効果と未適用箇所を確認しやすくなります。
+■後処理オプション　※GCR変換や彩度補正などが終わったあとに、CMYK値を調整します。
+・0%と100%に両端をフィット：各版の濃度を、指定した下限値以下なら0%、上限値以上なら100%にします。白になる色は処理しません。
+・数値を刻む：各版の濃度を5%または10%刻みで四捨五入します。「白になる色は処理しない」で、四捨五入するとCMYKがすべて0%になる色を除外できます。
+・K100の自動墨ノセを回避：変換後にK100%になった塗りや線をK100%＋Y1.01%に変更し、グローバルスウォッチを適用してオーバープリントを解除します。不透明度100%の単色が対象です。
+
+【注意】すべての機能を使用するには、IwashiKitプラグイン 1.0.4以上が必要です。対応するプラグインがない場合は、従来のアルゴリズムの違うJSXのみで処理するため、変換に時間がかかり、精度が下がることがあります。
 
 [en]
-This script uses GCR to simplify selected CMYK colors to one or two CMY plates plus K. It helps reduce variation in print while keeping colors close to their original appearance.
-It uses IwashiKit 1.0.0 or later when available. Without a compatible plug-in, the original JSX runs and may be less accurate.
+This script reduces CMYK mixes to one or two of the C, M and Y plates plus K while preserving the appearance of the selected artwork as closely as possible.
+Leave all options off to apply standard 100% GCR.
 
-Conversion options (IwashiKit 1.0.3 or later)
-- Choose “Show details” to edit settings and save presets. Leave all options off for standard GCR.
-- Presets ignore only swatches whose name, type and color definition match exactly. Hover over the warning to see missing names.
-- “Use previous settings” recalls the last settings from this Illustrator session. It restores ignored swatches only when the name and type identify a unique match.
-- Boost saturation by up to 40% and optionally reduce the boost for low-chroma colors.
-- In the results dialog, press Return to restore the original selection, including any expanded results. If any objects were skipped, press Esc to select only those objects and exit.
+■ Saturation boost
+Increases saturation by up to the selected percentage. More saturated colors receive a stronger boost. Select “Reduce boost for low-chroma colors” to further limit the effect on less saturated colors.
 
-Artwork and swatches
-- The script checks nested clipping groups, processes each compound path once and skips locked or hidden objects and their contents.
-- It creates converted global colors and gradients for the selection. CMYK global swatch names include the new values and original custom names.
-- Compatible plug-ins convert spot and registration colors to CMYK at their applied tint. To preserve printer’s marks, check Registration under “Ignore specified swatches”.
-- Checking a spot or registration color protects matching fills, strokes and gradients containing that color. Checking a global color or gradient excludes the entire object. Click a row to toggle it or press Space to toggle the last active row.
-- IwashiKit 1.0.1 or later supports multiple fills and strokes on paths and compound paths, freeform gradient points and lines, and appearance fills and strokes on fully selected groups, text frames and meshes.
-- Select an entire radial, grid or mirror repeat to convert its source colors without expanding it. IwashiKit 1.0.1 or later checks exclusions per source object and counts each repeat once.
+■ K boost
+Expands the range of colors reproduced with black ink alone beyond what standard GCR achieves. Dark areas may appear lighter when converted to K only.
+- Convert gray tones to K only — Reproduces grays with black ink alone, from highlights to shadows.
+- Convert dark, low-saturation colors to K only — Reproduces dark, muted colors with black ink alone.
+- Set RGB black and near-blacks to 100% K — Converts RGB 0/0/0 and near-black ink mixes to 100% K.
 
-Color adjustments
-- The plug-in can convert grays and dark low-chroma colors to K only, independently. If you skip gradients and meshes, the plug-in still converts solid fills and strokes on the same object.
-- Snap values to 0% and 100% or round in 5% or 10% steps. You can skip colors that would round to white.
-- With IwashiKit 1.0.1 or later, any K boost option also converts near-neutral mixes equivalent to 98–100% K to 100% K.
-- “Set RGB black and near-blacks to 100% K” is off by default. It uses lightness and chroma. Mixes also qualify if all four CMYK channels meet or exceed their RGB black (RGB 0/0/0) reference values. The purple graph is a simplified guide. The deeper fill in each graph marks colors as dark as or darker than 100% K. Darker colors may lighten. Expand the range to include slightly lighter or more colorful mixes.
-- “Avoid automatic overprint for K100” applies a shared K100/Y1 global swatch (Y set to 1.01%) to fully opaque solids that end up as 100% K or 100% grayscale black, and clears overprint.
-- In the original JSX, increase K to convert more grays to K only or decrease it to reduce muddy blacks in CMY mixes.
+■ Conversion Targets
+- Ignore specified swatches — Select swatches to exclude from conversion, such as Registration and spot colors.
+- Skip gradients (including meshes) — Use this option to prevent changes in CMYK values from shifting the intermediate colors in gradients.
 
-Skipped objects and expansion
-- Blends, symbols, patterns and per-character gradients cannot be converted directly. Inaccessible groups and compound paths are also skipped. The original JSX skips meshes and requires text appearances to be expanded first.
-- The plug-in selects skipped objects. Choose “Expand and Run Again” to retry with the same settings. Compatible versions list exclusions by type and count, complete any extra expansion and convert once. If a parent group’s visible bounds would change, you can choose whether to expand its appearance.
-- Compatible versions preserve the original colors of objects awaiting expansion if you exit without expanding. Expansion outlines text and may remove swatch links or gradients, so the plug-in may convert colors you excluded. Older versions may convert some colors twice.
-- Turn off K in Separations Preview to check the results and spot missed areas.
+■ Post-processing Options
+These options adjust CMYK values after GCR, saturation adjustments and other conversion steps are complete.
+- Snap ink values to 0% and 100% — Sets each ink value to 0% if it is at or below the lower threshold, or to 100% if it is at or above the upper threshold. Colors that would turn white are left unchanged.
+- Round CMYK values — Rounds each ink value to the nearest 5% or 10%. Select “Skip colors that would round to white” to keep the unrounded values if all four would round to 0%.
+- Avoid automatic overprint for K100 — Applies a global swatch of 100% K plus 1.01% Y to fills and strokes that end up as 100% K after conversion and turns off overprinting. This applies only to solid colors at 100% opacity.
+
+Note: To use all features, you need version 1.0.4 or later of the IwashiKit plug-in. Without a compatible plug-in, the script runs in JSX alone using a different, older algorithm. Conversion takes longer and may be less accurate.
 Description-END
 SCRIPTMETA-END
 */
@@ -105,7 +88,7 @@ function formatScriptVersionOnly(meta) {
 
 var YamoScriptMeta = readSelfHeaderMeta();
 var YamoScriptVersionOnly = formatScriptVersionOnly(YamoScriptMeta);
-//var YAMO_LOCALE_OVERRIDE = "en"; // テスト時のみ "ja" または "en" を指定
+// var YAMO_LOCALE_OVERRIDE = "en"; // テスト時のみ "ja" または "en" を指定
 
 var UI_TEXT = {
     legacyWarning: { ja: "IwashiKit未使用・変換精度が下がる場合があります", en: "Without IwashiKit, accuracy may be lower." },
@@ -5105,7 +5088,7 @@ var IwashiKitGCRBridge = (function () {
         var i;
         var result = { blendModes: {}, issues: [], skipDetails: [], unsupportedTypes: [], paintDetails: [], ignoredSwatches: [], documentRedrawn: false };
         var expansion = { details: [] }, invalidExpansion = false, expansionKeys = {};
-        var kOnlyCount;
+        var kOnlyCount, heldIDs = {};
         var counts = ["selectedObjects", "changedObjects", "ignoredObjects", "skippedObjects",
             "selectedSkippedObjects", "overprintAdjustedPaints", "processingUs"];
         var found = {};
@@ -5139,6 +5122,25 @@ var IwashiKitGCRBridge = (function () {
                 expansionKeys[name] = true;
             } else if (name === "retryStop" && /^(limit|unchanged|exhausted)$/.test(row[1])) {
                 result.retryStop = row[1];
+            } else if (name === "heldItem" && row.length === 7 && /^[0-9a-f-]+$/i.test(row[1]) &&
+                       /^(overflow|noGlyph|textUnknown|smallParent|boundsUnknown|livePattern)$/.test(row[2])) {
+                // Diagnostic labels are optional. Never repeat a write on a malformed label.
+                var item = {id:row[1], reason:row[2], layer:"", name:""};
+                try {
+                    item.layer = decodeURIComponent(row[3]).replace(/[\x00-\x1f\x7f\u2028\u2029]/g, " ");
+                    item.name = decodeURIComponent(row[4]).replace(/[\x00-\x1f\x7f\u2028\u2029]/g, " ");
+                } catch (badLabel) {}
+                item.path = /^\d+(\/\d+)*$/.test(row[5]) ? row[5] : "";
+                item.repeat = row[6] === "repeat";
+                item.grouped = item.repeat || row[6] === "group";
+                if (!result.heldItems) { result.heldItems = []; result.heldCount = 0; }
+                if (!heldIDs["#" + item.id]) {
+                    heldIDs["#" + item.id] = true;
+                    result.heldCount++;
+                }
+                result.heldItems.push(item);
+            } else if (name === "textExpansionGuard") {
+                result.textExpansionGuard = row.length === 2 && row[1] === "1";
             } else if (name.indexOf("manual.") === 0) {
                 // Optional metadata must never cause a completed retry to be repeated.
                 var detail = name.substring(7), data = result.manual || (result.manual = {});
@@ -5375,6 +5377,19 @@ var iwashiKitOptions = (function () {
         },
         "manual.selected": { ja: "未変換のグループを選択しました　%1件", en: "Unconverted groups selected  %1" },
         "manual.details": { ja: "詳細…", en: "Details\u2026" },
+        heldCount: { ja: "安全に処理できないため保留", en: "Left unchanged for safety" },
+        heldPath: { ja: "検査時のレイヤー内の順番を、上から階層ごとに示しています。", en: "Numbers show the order from the top at each level when inspected." },
+        heldRepeat: { ja: "リピートごと保留", en: "Entire repeat left unchanged" },
+        heldGroup: { ja: "親グループごと保留", en: "Parent group left unchanged" },
+        heldTitle: { ja: "未適用の対象と理由", en: "Skipped Objects and Reasons" },
+        heldDetails: { ja: "対象と理由…", en: "Objects and Reasons…" },
+        "held.overflow": { ja: "文字があふれているため、分割すると一部が失われます。", en: "Expansion would discard overset text." },
+        "held.noGlyph": { ja: "空白や改行だけで、アウトラインにできる文字がありません。", en: "There are no visible characters to outline." },
+        "held.repeatUnknown": { ja: "この版では、リピートの内部にある文字を確認できません。", en: "This version cannot check text inside a repeat." },
+        "held.textUnknown": { ja: "文字の表示範囲を確認できません。", en: "The visible text range could not be verified." },
+        "held.smallParent": { ja: "線幅を除く親の幅または高さが0.01 pt以下で、子だけを分割できません。", en: "The parent is at most 0.01 pt wide or tall without strokes. Its children cannot be expanded separately." },
+        "held.boundsUnknown": { ja: "親グループの境界を確認できません。", en: "The parent group bounds could not be verified." },
+        "held.livePattern": { ja: "パターンを含むライブペイントの色を安全に変更できません。", en: "Live Paint with pattern fills or strokes cannot be recolored safely." },
         "manual.title": { ja: "未変換グループの詳細", en: "Unconverted Group Details" },
         "manual.owners": { ja: "分割対象の内訳（オブジェクト数）", en: "Expansion targets (objects)" },
         "manual.paints": { ja: "パターンの使用箇所（オブジェクト数）", en: "Pattern usage (objects)" },
@@ -5421,10 +5436,21 @@ var iwashiKitOptions = (function () {
             ja: "必要な箇所を分割・拡張し、同じ設定で一度だけ再変換します。\n処理済みの塗り・線も対象です。\n文字はアウトライン化されます。",
             en: "Expand as needed and convert once with the same settings.\nThis includes previously converted fills and strokes.\nExpanding text converts it to outlines."
         },
+        confirmTree: { ja: "変換後に対象の構成やロック状態を確認できませんでした。\n未適用の選択とレイヤーパネルを確認してください。", en: "The structure or lock state could not be verified after conversion.\nCheck the skipped selection and the Layers panel." },
+        confirmMissing: { ja: "変換後の選択を確認する情報がありません。\n処理済みの色と未適用の選択を確認してください。", en: "The selection check was unavailable after conversion.\nCheck the converted colors and the skipped selection." },
         retrySelectionError: { ja: "未適用オブジェクトの選択を復元できませんでした。", en: "Could not restore the skipped selection." },
         retryFileError: { ja: "分割・拡張用の一時ファイルを作成できませんでした。", en: "Could not create the temporary Expand action." },
         retryFailed: { ja: "再変換を中止しました。分割・拡張の状態を確認してください。", en: "Conversion stopped. Check the state of the expanded artwork." },
         retryEmpty: { ja: "分割・拡張後の選択がありません。", en: "Nothing is selected after expansion." },
+        initialStopTitle: { ja: "変換を開始できませんでした", en: "Conversion could not start" },
+        snapshotFailed: {
+            ja: "元の選択範囲を記録できませんでした。\nグループや複合パスを含む場合は、対象を分けて選び直してください。",
+            en: "The original selection could not be recorded.\nTry selecting groups or compound paths separately."
+        },
+        updateForText: {
+            ja: "文字の欠落を防ぐため、今回は分割できません。\nIwashiKit 1.0.4以降に更新するか、該当する対象を除いてください。",
+            en: "Expansion is unavailable to prevent text loss.\nUpdate to IwashiKit 1.0.4 or later or exclude the listed objects."
+        },
         retryStopTitle: { ja: "分割・再変換を中止しました", en: "Expansion and retry stopped" },
         retryAppearance: {
             ja: "親グループの外観を保つため、分割を中止しました。\n親グループを選び、次の項目を確認してください。\nアピアランスパネル　塗り、線、効果\n透明パネル　不透明度、描画モード、描画の分離など",
@@ -6788,8 +6814,8 @@ var iwashiKitOptions = (function () {
 
     // Only join an unambiguous DOM definition to an unambiguous current AIP row.
     // Spot tints share their parent ink in the existing exclusion list.
-    function presetDefinitions(doc, catalog, ids, retried) {
-        var result = {}, requested = {}, seen = {}, counts = {}, gradients = false, inks = false;
+    function presetDefinitions(doc, catalog, ids) {
+        var result = {}, requested = {}, counts = {}, gradients = false, inks = false;
         if (!ids.length || !catalog || catalog.failed || catalog.failures) return result;
         var i, entry, id, inkNames = {};
         for (i = 0; i < ids.length; ++i) {
@@ -6800,48 +6826,59 @@ var iwashiKitOptions = (function () {
                 inkNames['#' + ids[i].substring(ids[i].indexOf(':')+1)] = true;
             }
         }
-        function record(key, obj, gradient) {
-            if (!requested[key] || counts[key] !== 1) return;
-            if (seen[key]) { delete result[key]; return; }
-            seen[key] = true;
-            try { result[key] = gradient ? presetGradient(obj) : presetInk(obj); }
-            catch (unavailable) {
-                if (!retried && transientPresetRead(unavailable)) throw unavailable;
-                // Never match on name alone.
-            }
-        }
         try {
             for (i = 0; i < catalog.entries.length; ++i) {
                 entry = catalog.entries[i];
                 id = presetSwatchID(entry.kind, entry.name);
                 if (requested[id]) counts[id] = (counts[id] || 0) + 1;
             }
-            if (inks) {
-                var spots = doc.spots, n = spots.length;
-                for (i = 0; i < n; ++i) {
-                    var spot = spots[i], inkName = spot.name;
-                    if (!inkName || !inkNames['#' + encodeURIComponent(inkName)]) continue;
-                    id = presetSwatchID(presetInkKind(spot), inkName);
-                    record(id, spot, false);
+        } catch (invalidCatalog) { return {}; }
+
+        // Illustrator can reject even the second read of spots[i].name after
+        // reopening a file. Keep the two collections independent. Only in that
+        // case, verify the parent ink through its own named swatch instead.
+        var recoverInks = false;
+        function scan(swatches, retried) {
+            var seen = {};
+            function record(key, obj, gradient) {
+                if (!requested[key] || counts[key] !== 1) return;
+                if (seen[key]) { delete result[key]; return; }
+                seen[key] = true;
+                try { result[key] = gradient ? presetGradient(obj) : presetInk(obj); }
+                catch (unavailable) {
+                    if (!retried && transientPresetRead(unavailable)) throw unavailable;
+                    // Never match on name alone.
                 }
             }
-            if (gradients) {
-                var swatches = doc.swatches, length = swatches.length;
-                for (i = 0; i < length; ++i) {
-                    var sw = swatches[i], name = sw.name;
+            try {
+                var items = swatches ? doc.swatches : doc.spots, n = items.length;
+                for (var j = 0; j < n; ++j) {
+                    var item = items[j], name = item.name;
                     if (!name) continue;
-                    id = presetSwatchID('gradient', name);
-                    if (!requested[id]) continue;
-                    var color = sw.color;
-                    if (color.typename === 'GradientColor') record(id, color.gradient, true);
+                    var encoded = encodeURIComponent(name);
+                    if (!swatches) {
+                        if (inkNames['#' + encoded]) record(presetInkKind(item) + ':' + encoded, item, false);
+                        continue;
+                    }
+                    var key = 'gradient:' + encoded, ink = recoverInks && inkNames['#' + encoded];
+                    if (!requested[key] && !ink) continue;
+                    var color = item.color;
+                    if (color.typename === 'GradientColor') record(key, color.gradient, true);
+                    else if (ink && color.typename === 'SpotColor') {
+                        var parent = color.spot;
+                        if (parent.name === name) record(presetInkKind(parent) + ':' + encoded, parent, false);
+                    }
                 }
+            } catch (incomplete) {
+                // An incomplete enumeration cannot rule out duplicate names.
+                for (var k in seen) if (seen.hasOwnProperty(k)) delete result[k];
+                if (!transientPresetRead(incomplete)) return;
+                if (!retried) return scan(swatches, true);
+                if (!swatches) recoverInks = true;
             }
-        } catch (incomplete) {
-            // A just-opened AI document can report MRAP during a read. Discard the
-            // partial scan. Never repeat a write or a conversion, or force a redraw.
-            if (!retried && transientPresetRead(incomplete)) return presetDefinitions(doc,catalog,ids,true);
-            return {};
         }
+        if (inks) scan(false, false);
+        if (gradients || recoverInks) scan(true, false);
         return result;
     }
 
@@ -6992,12 +7029,29 @@ var iwashiKitOptions = (function () {
         });
     }
 
+    function heldItemDetails(items) {
+        var lines = [];
+        for (var i = 0; i < items.length; ++i) {
+            var item = items[i], title = item.layer ? item.layer + " / " : "";
+            if (item.path) {
+                if (!lines.length) lines.push(uiText("heldPath"));
+                title += item.path + "  ";
+            }
+            title += (item.name ? item.name + "  " : "");
+            if (item.grouped) title += uiText(item.repeat ? "heldRepeat" : "heldGroup") + "  ";
+            title += "ID " + item.id;
+            lines.push(title + "\n" + uiText("held." + item.reason));
+        }
+        return lines.join("\n\n");
+    }
+
     function addSkippedDetails(panel, result, compact) {
         var lines = [], total = 0;
         function add(label, count) {
             lines.push(label + '  ' + formatCount(count, 'skippedCountUnit'));
             total += count;
         }
+        if (result.heldCount) add(uiText('heldCount'), result.heldCount);
         var details = result.unsupportedTypes.concat(result.skipDetails);
         var i, detail;
         for (i = 0; i < details.length; i++) {
@@ -7105,8 +7159,8 @@ var iwashiKitOptions = (function () {
         };
     }
 
-    function showManualDetails(text) {
-        var dialog = new Window('dialog', uiText('manual.title'));
+    function showManualDetails(text, title) {
+        var dialog = new Window('dialog', title || uiText('manual.title'));
         dialog.margins = [18, 16, 18, 14];
         dialog.spacing = 12;
         var body = dialog.add('edittext', undefined, text, {multiline:true, readonly:true, scrolling:true});
@@ -7248,8 +7302,8 @@ var iwashiKitOptions = (function () {
         }
     }
 
-    function showRetryStop(message) {
-        var notice = new Window('dialog', uiText('retryStopTitle'));
+    function showRetryStop(message, initial) {
+        var notice = new Window('dialog', uiText(initial ? 'initialStopTitle' : 'retryStopTitle'));
         notice.orientation = 'column';
         notice.alignChildren = 'fill';
         notice.margins = [18, 16, 18, 14];
@@ -7330,7 +7384,7 @@ var iwashiKitOptions = (function () {
                 }
             }
             if (selectionFailed) {
-                skipped.add('statictext', undefined, uiText('retrySelectionError'));
+                addReportLines(skipped, uiText(result.selectionReason || 'retrySelectionError'));
             } else if (result.selectedSkippedObjects < result.skippedObjects) {
                 addReportLines(skipped, uiFormat('skippedObjectsPartiallySelected', {
                     selected: result.selectedSkippedObjects, total: result.skippedObjects
@@ -7365,7 +7419,9 @@ var iwashiKitOptions = (function () {
         } else if (result.manualCount > 0) {
             addReportLines(dlg, uiText('manualNote').replace('%1', result.manualCount));
         }
-        if (appearance) {
+        if (result.legacyTextRisk) {
+            addReportLines(dlg, uiText('updateForText'), 'reportStop');
+        } else if (appearance) {
             addReportLines(dlg, uiText('appearanceNote').replace('%1', result.appearanceCount), 'reportAppearance');
         } else if (canRetry) {
             if (showExpansion) addExpansionDetails(dlg, result.expansion);
@@ -7378,6 +7434,17 @@ var iwashiKitOptions = (function () {
         buttons.alignment = 'right';
         buttons.spacing = 10;
         var requested = false;
+        if (result.heldItems) {
+            var heldButton = buttons.add('button', undefined, uiText('heldDetails'));
+            heldButton.onClick = function () {
+                showManualDetails(heldItemDetails(result.heldItems), uiText('heldTitle'));
+            };
+            if (canRetry && !manual) {
+                buttons = dlg.add('group');
+                buttons.alignment = 'right';
+                buttons.spacing = 10;
+            }
+        }
         if (manual) {
             var details = buttons.add('button', undefined, uiText('manual.details'), {name:'details'});
             details.onClick = function () { showManualDetails(manual.text); };
@@ -7788,6 +7855,54 @@ var iwashiKitOptions = (function () {
         }
     }
 
+    // Older plug-ins cannot exclude individual frames from a native retry.
+    // Only inspect pending artwork when the native report lacks that guard.
+    function allowTextExpansion(doc, result) {
+        if (result.textExpansionGuard) return true;
+        var items = [], art;
+        function hold(reason) {
+            var item = {name:"", id:"?", reason:reason};
+            try {
+                item.id = art.uuid;
+                item.name = String(art.name || art.typename).replace(/[\x00-\x1f\x7f\u2028\u2029]/g, " ");
+            } catch (ignoreLabel) {}
+            items.push(item);
+        }
+        function visible(s) {
+            return s.replace(/[\s\x00-\x1f\x85\xad\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\ufeff]/g, "");
+        }
+        function any(list) { return list && list.length; }
+        try {
+            if (!any(doc.textFrames) && !any(doc.radialRepeatItems) &&
+                !any(doc.gridRepeatItems) && !any(doc.symmetryItems)) return true;
+            var pending = [doc.selection];
+            while (pending.length) {
+                var list = pending.pop(), n = list.length;
+                for (var j = 0; j < n; ++j) {
+                    art = list[j];
+                    var type = art.typename;
+                    if (type === "GroupItem") pending.push(art.pageItems);
+                    else if (/Repeat|Symmetry/.test(type)) {
+                        // Private repeat sources are not exposed as DOM children.
+                        hold("repeatUnknown");
+                    } else if (type === "TextFrame") {
+                        var length = visible(art.contents).length;
+                        if (!length) hold("noGlyph");
+                        else if (art.kind !== TextType.POINTTEXT) {
+                            var lines = art.lines, count = lines.length, offset = 0;
+                            for (var i = 0; i < count; ++i) offset += visible(lines[i].contents).length;
+                            if (offset !== length) hold("overflow");
+                        }
+                    }
+                }
+            }
+        } catch (unreadable) { hold("textUnknown"); }
+        if (!items.length) return true;
+        result.legacyTextRisk = true;
+        result.heldItems = items;
+        return false;
+    }
+
     function applyPass(doc, options, retryStart, reportOnly, legacyStop, priorModes, finish) {
         var retry = retryStart !== undefined;
         if (!retry) options.keepSelection = IwashiKitGCRBridge.supportsKeepSelection();
@@ -7812,16 +7927,21 @@ var iwashiKitOptions = (function () {
                     report.selectionFailed = true;
                     try {
                         for (var pass = 0; pass < 2; pass++) {
-                            if (!report.confirmToken || app.activeDocument !== doc) break;
+                            if (!report.confirmToken) { report.selectionReason = 'confirmMissing'; break; }
+                            if (app.activeDocument !== doc) { report.selectionReason = 'retryDocument'; break; }
                             app.redraw();
-                            if (app.activeDocument !== doc) break;
+                            if (app.activeDocument !== doc) { report.selectionReason = 'retryDocument'; break; }
                             var step = IwashiKitGCRBridge.confirmSelection(report.confirmToken);
                             if (step === 'redraw') continue;
                             if (step === 'expand') report.retryToken = report.confirmToken;
                             report.selectionFailed = false;
                             break;
                         }
-                    } catch (confirmationError) { /* Report the completed edit, never fall back. */ }
+                    } catch (confirmationError) {
+                        // Preserve the completed edit. A failed check never authorizes a retry.
+                        report.selectionReason = {document:'retryDocument', tree:'confirmTree',
+                            selection:'retrySelectionError', session:'retrySession'}[confirmationError.detail] || 'confirmMissing';
+                    }
                 }
                 return report;
             });
@@ -7836,8 +7956,8 @@ var iwashiKitOptions = (function () {
                 apply: 'applyReverted',
                 rollback: 'rollbackFailed'
             }[error.code];
-            if (!retry && error.code === 'retrySelectionChanged') {
-                showRetryStop(uiText('selectionChanged'));
+            if (!retry && (error.code === 'retrySelectionChanged' || error.stopKey)) {
+                showRetryStop(uiText(error.stopKey || (error.detail === 'snapshot' ? 'snapshotFailed' : 'selectionChanged')), true);
                 return;
             }
             if ((retry || error.stopKey) && retryReason(error)) {
@@ -7887,6 +8007,7 @@ var iwashiKitOptions = (function () {
         }
         var canRetry = result.managed ? !selectionFailed && nativeRetry : !retry && !selectionFailed && result.skippedObjects > 0 &&
             result.selectedSkippedObjects === result.skippedObjects && hasExpansionTarget(result);
+        if (canRetry) canRetry = allowTextExpansion(doc, result);
         var history = priorModes || [];
         var requested = showCompletionDialog(result, options, elapsed, canRetry, retry, selectionFailed, history, finish);
         if (selectionFailed || (result.managed && !nativeRetry)) return;
@@ -7920,7 +8041,7 @@ var iwashiKitOptions = (function () {
                     }
                     return;
                 }
-                var offer = stage === 0 && !!next.retryToken; // Only the AIP can authorize the next stage.
+                var offer = stage === 0 && !!next.retryToken && allowTextExpansion(doc, next);
                 if (!showCompletionDialog(next, options, (new Date().getTime() - started) / 1000, offer, true, false, history, finish) || !offer) return;
                 result = next;
             }
