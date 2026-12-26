@@ -1,7 +1,7 @@
 SCRIPTMETA-DIST-BEGIN
 
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
-Version=3.1.5
+Version=3.1.6
 Latest-Page-URL=https://github.com/Yamonov/Iwashiya_Scripts/blob/main/Illustrator/CMYKto100GCRConverter_ai.jsx
 
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai_v3_0
@@ -78,6 +78,8 @@ Ver 1.2:テンキーで変形基準点、変形関連設定、表示関連設定
 Ver 1:テンキー入力で変形基準点とIllustratorの各種設定を即時変更するUIを追加。
 
 ## org.iwashi.CMYKto100GCRConverter_ai
+Ver 3.1.6:IwashiKitを使用している場合、RGBドキュメントのプロファイルと変換先のプロファイルを確認してから、CMYKに変換して処理を続けられるようにしました。
+With IwashiKit, you can now review the RGB document profile and the destination profile before converting the document to CMYK and continuing.
 Ver 3.1.5:IwashiKit 1.0.4 以上で、空グループや空の複合パスが含まれていると変換が止まる問題を修正しました。文字あふれなどで安全に処理できない対象は未適用のまま残し、「対象と理由…」で確認できるようにしました。
 Ver 3.1.4:IwashiKit 1.0.3 以上で、変換設定をプリセットとして保存・削除できるようにしました。「詳細を開く」で設定を編集できます。プリセットでは名前・種類・色の定義が一致するスウォッチだけを無視し、見つからない場合は警告を表示します。無視するスウォッチの指定件数を表示し、Illustratorの起動中は前回の設定を呼び出せるようにしました。彩度補正に40%と、低彩度の色の補正を弱める設定を追加しました。変換後は元の選択に戻すか、未適用だけを選択するかを選べます。
 Ver 3.1.3:IwashiKit 1.0.2との併用時に、通常の分割で親グループの表示範囲が変わる場合は、アピアランスを分割して変換するか選べるようにしました。処理済みの色は再変換しません。処理中の作業内容を表示し、結果画面に未変換のオブジェクトの種類と、色が大きく変わりやすい描画モードの名前・件数を表示するようにしました。

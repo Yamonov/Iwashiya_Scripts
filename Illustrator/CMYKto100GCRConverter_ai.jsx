@@ -4,13 +4,13 @@
 SCRIPTMETA-BEGIN
 Script-ID=org.iwashi.CMYKto100GCRConverter_ai
 Meta-Default-language=ja
-Version=3.1.5
+Version=3.1.6
 Meta-URL=https://github.com/Yamonov/Iwashiya_Scripts/tree/main/Illustrator
 Name=色を変えずにCMYK値を調整
 Name[en]=Optimize CMYK Color Separations
 Tags=カラー,color,CMYK,製版,prepress,IwashiKit
 Author=Murakami Yoshiteru
-Release-Date=2026-12-25
+Release-Date=2026-12-26
 Target-App=Illustrator
 Edit-Password-SHA256=oS5aCLoTCKedGLZN:3d8282cb048f8c02d5bf1dca0493471b70fda75c2a3131e4cb0c10b4c1688127
 Description-BEGIN
@@ -36,7 +36,7 @@ Description-BEGIN
 ・数値を刻む：各版の濃度を5%または10%刻みで四捨五入します。「白になる色は処理しない」で、四捨五入するとCMYKがすべて0%になる色を除外できます。
 ・K100の自動墨ノセを回避：変換後にK100%になった塗りや線をK100%＋Y1.01%に変更し、グローバルスウォッチを適用してオーバープリントを解除します。不透明度100%の単色が対象です。
 
-【注意】すべての機能を使用するには、IwashiKitプラグイン 1.0.4以上が必要です。対応するプラグインがない場合は、従来のアルゴリズムの違うJSXのみで処理するため、変換に時間がかかり、精度が下がることがあります。
+【注意】すべての機能を使用するには、IwashiKitプラグイン 1.0.5以上が必要です。対応するプラグインがない場合は、従来のアルゴリズムの違うJSXのみで処理するため、変換に時間がかかり、精度が下がることがあります。
 
 [en]
 This script reduces CMYK mixes to one or two of the C, M and Y plates plus K while preserving the appearance of the selected artwork as closely as possible.
@@ -61,7 +61,7 @@ These options adjust CMYK values after GCR, saturation adjustments and other con
 - Round CMYK values — Rounds each ink value to the nearest 5% or 10%. Select “Skip colors that would round to white” to keep the unrounded values if all four would round to 0%.
 - Avoid automatic overprint for K100 — Applies a global swatch of 100% K plus 1.01% Y to fills and strokes that end up as 100% K after conversion and turns off overprinting. This applies only to solid colors at 100% opacity.
 
-Note: To use all features, you need version 1.0.4 or later of the IwashiKit plug-in. Without a compatible plug-in, the script runs in JSX alone using a different, older algorithm. Conversion takes longer and may be less accurate.
+Note: To use all features, you need version 1.0.5 or later of the IwashiKit plug-in. Without a compatible plug-in, the script runs in JSX alone using a different, older algorithm. Conversion takes longer and may be less accurate.
 Description-END
 SCRIPTMETA-END
 */
@@ -145,6 +145,29 @@ var UI_TEXT = {
     },
     cmyKBalanceSliderHelp: { ja: "中央から離すほど色差を許容します。", en: "Farther from center allows more color shift." },
     cancel: { ja: "キャンセル", en: "Cancel" },
+    convertDocumentTitle: { ja: "CMYKへ変換", en: "Convert to CMYK" },
+    rgbUnsupported: { ja: "RGBドキュメントは処理できません。", en: "RGB documents cannot be processed." },
+    convertDocumentQuestion: { ja: "CMYKへ変換し、処理を続けますか？", en: "Convert to CMYK and continue?" },
+    profileInfo: { ja: "プロファイル情報", en: "Profile Information" },
+    renderingIntent: { ja: "レンダリングインテント", en: "Rendering Intent" },
+    intentPerceptual: { ja: "知覚的", en: "Perceptual" },
+    intentRelative: { ja: "相対的な色域を維持", en: "Relative Colorimetric" },
+    intentSaturation: { ja: "彩度", en: "Saturation" },
+    intentAbsolute: { ja: "絶対的な色域を維持", en: "Absolute Colorimetric" },
+    bpcOn: { ja: "黒点補正あり", en: "Black point compensation on" },
+    bpcOff: { ja: "黒点補正なし", en: "Black point compensation off" },
+    shadowWarning: { ja: "（⚠ シャドウ部が大きく潰れます）", en: " (⚠ Significant shadow detail will be lost.)" },
+    documentProfile: { ja: "ドキュメントプロファイル", en: "Document profile" },
+    destinationProfile: { ja: "変換先プロファイル", en: "Destination profile" },
+    workingProfileSuffix: { ja: "（作業用）", en: " (working space)" },
+    convertAndProceed: { ja: "変換して処理する", en: "Convert and Continue" },
+    conversionCheckFailed: { ja: "変換前の確認ができなかったため、CMYKへの変換を開始しませんでした。", en: "The pre-conversion check failed. CMYK conversion did not start." },
+    conversionProfileFailed: { ja: "カラープロファイルを取得できなかったため、CMYKへの変換を開始しませんでした。", en: "Could not read the color profiles. CMYK conversion did not start." },
+    conversionNotApplied: { ja: "CMYKに変換できませんでした。ドキュメントはRGBのままです。", en: "CMYK conversion failed. The document is still in RGB mode." },
+    conversionUnverified: { ja: "CMYKへの変換結果を確認できなかったため、GCR処理を中止しました。元のドキュメントのカラーモードを確認してください。", en: "Could not verify CMYK conversion. GCR did not start. Check the original document’s color mode." },
+    convertedStopped: { ja: "CMYKへの変換は完了しましたが、エラーが発生したため、GCR処理を中止しました。", en: "The document was converted to CMYK, but an error prevented GCR from starting." },
+    convertedSelectionFailed: { ja: "CMYKへの変換は完了しましたが、選択状態を取得できなかったため、GCR処理を中止しました。", en: "The document was converted to CMYK, but the selection could not be read. GCR did not start." },
+    convertedNoSelection: { ja: "CMYKへの変換は完了しましたが、何も選択されていないため、GCR処理を中止しました。", en: "The document was converted to CMYK, but nothing is selected. GCR did not start." },
     requireCMYK: { ja: "CMYKドキュメントで実行してください", en: "Run this script in a CMYK document." },
     requireSelection: { ja: "選択してから実行してください", en: "Select objects before running this script." },
     completionTitle: { ja: "変換処理が完了しました", en: "Conversion complete" },
@@ -4359,26 +4382,93 @@ function applyToSelection(items) {
     };
 }
 
+function confirmCMYKConversion(profiles) {
+    var dialog = new Window("dialog", uiText("convertDocumentTitle"));
+    dialog.alignChildren = "fill";
+    dialog.margins = [24, 20, 24, 20];
+    dialog.spacing = 16;
+    var message = dialog.add("group");
+    message.orientation = "column";
+    message.alignChildren = "left";
+    message.spacing = 6;
+    message.add("statictext", undefined, uiText("rgbUnsupported"));
+    message.add("statictext", undefined, uiText("convertDocumentQuestion"));
+    var panel = dialog.add("panel", undefined, uiText("profileInfo"));
+    panel.margins = [16, 18, 16, 14];
+    panel.alignChildren = "left";
+    panel.spacing = 10;
+    function profileRow(label, name) {
+        var row = panel.add("group");
+        row.spacing = 14;
+        row.add("statictext", undefined, uiText(label)).minimumSize.width = 162;
+        row.add("statictext", undefined, name).minimumSize.width = 193;
+    }
+    profileRow("documentProfile", profiles.rgb);
+    profileRow("destinationProfile", profiles.cmyk);
+    var settings = IwashiKitGCRBridge.documentConversionSettings();
+    if (settings) {
+        var intentPanel = dialog.add("panel", undefined, uiText("renderingIntent"));
+        intentPanel.margins = [16, 18, 16, 14];
+        intentPanel.alignChildren = "left";
+        intentPanel.spacing = 10;
+        intentPanel.add("statictext", undefined, uiText(settings.intent));
+        var bpc = uiText(settings.bpc ? "bpcOn" : "bpcOff");
+        if (settings.intent === "intentAbsolute" ||
+            (!settings.bpc && (settings.intent === "intentRelative" || settings.intent === "intentSaturation"))) {
+            bpc += uiText("shadowWarning");
+        }
+        intentPanel.add("statictext", undefined, bpc);
+    }
+    var buttons = dialog.add("group");
+    buttons.alignment = "right";
+    dialog.cancelElement = buttons.add("button", undefined, uiText("cancel"), {name: "cancel"});
+    dialog.defaultElement = buttons.add("button", undefined, uiText("convertAndProceed"), {name: "ok"});
+    dialog.defaultElement.minimumSize.width = 156;
+    return dialog.show() === 1;
+}
+
 function validateActiveDocument(host) {
+    function stop(key) {
+        alert(uiText(key));
+        return null;
+    }
+
+    var failure = 'requireCMYK';
     try {
-        if (app.documents.length === 0) {
-            alert(uiText('requireCMYK'));
-            return null;
-        }
+        if (app.documents.length === 0) return stop('requireCMYK');
         var doc = app.activeDocument;
-        if (doc.documentColorSpace !== DocumentColorSpace.CMYK) {
-            alert(uiText('requireCMYK'));
-            return null;
-        }
         host.available = IwashiKitGCRBridge.isAvailable();
-        if (!IwashiKitGCRBridge.hasInitialSelection(doc)) {
-            alert(uiText('requireSelection'));
-            return null;
+        var mode = doc.documentColorSpace;
+        if (mode === DocumentColorSpace.CMYK) {
+            if (!IwashiKitGCRBridge.hasInitialSelection(doc)) return stop('requireSelection');
+            return doc;
         }
+        if (!host.available || mode !== DocumentColorSpace.RGB) return stop('requireCMYK');
+
+        failure = 'conversionProfileFailed';
+        var profiles = IwashiKitGCRBridge.conversionProfiles();
+        if (!profiles) return stop(failure);
+        failure = 'conversionCheckFailed';
+        if (!IwashiKitGCRBridge.hasInitialSelection(doc)) return stop('requireSelection');
+        if (!confirmCMYKConversion(profiles) || app.activeDocument !== doc) return null;
+
+        // Illustrator can report an error after changing the document. Never retry the command.
+        failure = 'conversionUnverified';
+        var commandFailed = false;
+        try { app.executeMenuCommand("doc-color-cmyk"); }
+        catch (commandError) { commandFailed = true; }
+        if (app.activeDocument !== doc) return stop(failure);
+        mode = doc.documentColorSpace;
+        if (mode === DocumentColorSpace.RGB) return stop('conversionNotApplied');
+        if (mode !== DocumentColorSpace.CMYK) return stop(failure);
+        if (commandFailed) return stop('convertedStopped');
+
+        failure = 'convertedSelectionFailed';
+        IwashiKitGCRBridge.refreshSelectionState();
+        if (!IwashiKitGCRBridge.hasInitialSelection(doc)) return stop('convertedNoSelection');
         return doc;
     } catch (e) {
-        alert(uiText('requireCMYK'));
-        return null;
+        return stop(failure);
     }
 }
 
@@ -4840,6 +4930,31 @@ var IwashiKitGCRBridge = (function () {
         return rows;
     }
 
+    function documentConversionSettings() {
+        // Earlier plug-ins only provide the two profile names.
+        var rows;
+        try { rows = request("getDocumentConversionSettings", ""); }
+        catch (error) { return null; }
+        var intent = /^renderingIntent\t(perceptual|relative|saturation|absolute)$/.exec(rows[1]);
+        var bpc = /^blackPointCompensation\t([01])$/.exec(rows[2]);
+        if (!intent || !bpc) return null;
+        var labels = {perceptual: "intentPerceptual", relative: "intentRelative",
+            saturation: "intentSaturation", absolute: "intentAbsolute"};
+        return {intent: labels[intent[1]], bpc: bpc[1] === "1"};
+    }
+
+    function conversionProfiles() {
+        // A numeric RGB sample returns both ICC names without editing artwork.
+        var rows = request("convertGCRColors", "1\t0\nRGB 128 128 128");
+        var cmyk = /^cmykProfile\tworking\t([^\t]+)$/.exec(rows[1]);
+        var rgb = /^rgbProfile\t(document|working)\t([^\t]+)$/.exec(rows[2]);
+        if (!cmyk || !rgb || !/\S/.test(cmyk[1]) || !/\S/.test(rgb[2]) ||
+            cmyk[1] === "unknown" || rgb[2] === "unknown") return null;
+        var source = rgb[2];
+        if (rgb[1] === "working") source += uiText("workingProfileSuffix");
+        return {rgb: source, cmyk: cmyk[1]};
+    }
+
     function hasInitialSelection(doc) {
         if (initialSelection !== undefined) return initialSelection;
         var selection = doc.selection;
@@ -5212,6 +5327,8 @@ var IwashiKitGCRBridge = (function () {
     }
 
     return { supportsKeepSelection: supportsKeepSelection, previousOptionsState: previousOptionsState,
+        documentConversionSettings: documentConversionSettings,
+        conversionProfiles: conversionProfiles, refreshSelectionState: capabilitiesV5,
         loadDialog: loadDialog, saveDialog: saveDialog, finishSelection: finishSelection,
         hasInitialSelection: hasInitialSelection, confirmSelection: confirmSelection, isAvailable: isAvailable, supportsOutputOptions: supportsOutputOptions, supportsRGBBlack: supportsRGBBlack, supportsBoostSettings: supportsBoostSettings, listIgnoredSwatches: listIgnoredSwatches, inspectExpansion: inspectExpansion, supportsDeferral: supportsDeferral, supportsInkConversion: supportsInkConversion, captureSelection: captureSelection, applyInteractive: applyInteractive, retryInteractive: retryInteractive, apply: apply };
 }());
